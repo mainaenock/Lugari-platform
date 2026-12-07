@@ -71,11 +71,11 @@ export function LocalImage({ media, mode = 'card' }: { media: MediaAsset; mode?:
   const { preferences } = useSimulation();
   if (preferences.saver) return null;
   return <div className={'picture picture-' + mode}>
-    {/* Pre-encoded WebP variants keep the static export independent of an image server. */}
+    {/* Both card and gallery sizes can select the smaller derivative on mobile. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img className="resource-image" src={media.src + '-960.webp'}
-      srcSet={mode === 'card' ? media.src + '-480.webp 480w, ' + media.src + '-960.webp 960w' : undefined}
-      sizes={mode === 'card' ? '(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 375px' : undefined}
+        srcSet={media.src + '-480.webp 480w, ' + media.src + '-960.webp 960w'}
+        sizes={mode === 'card' ? '(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 375px' : '(max-width: 750px) calc(100vw - 3rem), 860px'}
       alt={media.alt} loading="lazy" decoding="async" />
   </div>;
 }

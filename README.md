@@ -47,7 +47,7 @@ The frontend exports HTML and static assets to `out/` with Next.js App Router.
 
 ### Cloudflare Workers Builds
 
-The `lugari-platform` Worker uses `wrangler.jsonc` to serve `out/` directly. Run these commands from the repository root.
+The `lugari-platform` Worker uses `wrangler.jsonc` to serve the exported pages from `out/` and read `/media/*.webp` from the private `lugari-media` R2 bucket. Run these commands from the repository root.
 
 | Setting | Value |
 | --- | --- |
@@ -55,6 +55,15 @@ The `lugari-platform` Worker uses `wrangler.jsonc` to serve `out/` directly. Run
 | Deploy command | `npx wrangler deploy` |
 
 The explicit assets configuration bypasses Wrangler’s framework detection and the OpenNext server build. To verify packaging locally, run `npm run build` followed by `npx wrangler deploy --dry-run`.
+
+Before deploying new or updated photos, regenerate the WebP variants with Pillow and upload them to R2:
+
+```sh
+python scripts/optimize-photos.py
+npm run media:upload -- lugari-media
+```
+
+The upload command uses the current Wrangler login. The local and Pages previews read the same derivatives from `public/media/`. Workers excludes that directory from its static asset upload and serves the images at their existing URLs with cache headers and ETags.
 
 ### Cloudflare Pages
 

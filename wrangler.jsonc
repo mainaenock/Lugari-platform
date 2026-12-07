@@ -2,9 +2,20 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "lugari-platform",
   "compatibility_date": "2026-11-20",
+  "main": "workers/media.ts",
   "assets": {
     "directory": "./out",
+    "binding": "ASSETS",
+    "run_worker_first": ["/media/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
+  },
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "lugari-media" }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 0.01 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.01 }
   }
 }
