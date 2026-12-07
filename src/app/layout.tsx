@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/manrope/wght.css';
 import './globals.css';
 import { baseUrl, tenant } from '@/lib/tenant';
+import { heroPhoto } from '@/data/projects';
+import { socialPreview } from '@/lib/social-preview';
 import { Footer, Header } from '@/components/layout';
 import { CookieConsent, PreferenceBridge } from '@/components/preferences';
 
@@ -9,8 +11,7 @@ const description = 'Find development projects, jobs, bursaries, services and co
 export const metadata: Metadata = {
   metadataBase: baseUrl, title: { default: tenant.domain + ' | Everything Lugari. One place.', template: '%s | ' + tenant.domain },
   description, applicationName: tenant.name, manifest: '/manifest.webmanifest',
-  openGraph: { type: 'website', locale: 'en_KE', siteName: tenant.domain, title: tenant.name, description, images: ['/media/hero-960.webp'] },
-  twitter: { card: 'summary_large_image', title: tenant.name, description, images: ['/media/hero-960.webp'] },
+  ...socialPreview('/', tenant.name, description, heroPhoto),
   icons: { icon: '/mark.svg', apple: '/icon-192.png' },
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#122e24', viewportFit: 'cover' };

@@ -2,7 +2,7 @@ import Link from '@/components/link';
 import { CalendarDays, MapPin } from 'lucide-react';
 import { formatDate, money } from '@/lib/format';
 import { directories } from '@/lib/routes';
-import { tenant, wardName } from '@/lib/tenant';
+import { baseUrl, tenant, wardName } from '@/lib/tenant';
 import type { Project, Resource } from '@/lib/types';
 import { catalog, resourceUrl } from '@/services/catalog';
 import { DetailActions, IntakeForm } from './engagement';
@@ -69,7 +69,7 @@ export function ResourceDetail({ item }: { item: Resource }) {
         <aside className="flow" aria-label="Sources and actions">
           <section className="panel flow"><h2>Source and attribution</h2><TrustBadge trust={item.trust} /><SourceLabel source={item.source} date={item.date} />
             {item.organization && <p>{item.organization}</p>}
-            <DetailActions href={path} title={item.title} kind={item.kind} />
+            <DetailActions href={path} shareUrl={new URL(path, baseUrl).href} title={item.title} kind={item.kind} />
           </section>
           {place && <MapPanel query={place + ', ' + tenant.county} />}
           {project && <div className="panel flow-tight"><h3>Documents and corrections</h3>

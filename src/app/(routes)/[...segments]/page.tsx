@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import Link from '@/components/link';
 import { enabledPath, tenant } from '@/lib/tenant';
 import { directories, isDirectory, publicPages } from '@/lib/routes';
+import { socialPreview } from '@/lib/social-preview';
 import { privateGroups } from '@/lib/navigation';
 import { catalog, resourceUrl, wardLinks } from '@/services/catalog';
 import { PageHeading } from '@/components/content';
@@ -57,11 +58,11 @@ function findPage(segments: string[]) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = findPage((await params).segments);
   if (!page) return { title: 'Page unavailable', robots: { index: false } };
-  const description = 'intro' in page ? page.intro : 'Demonstration workspace for Lugari Digital Infrastructure.';
-  const image = page.type === 'record' && page.item.image ? page.item.image.src + '-960.webp' : '/media/hero-960.webp';
-  return { title: page.title, description, alternates: { canonical: page.canonical }, robots: { index: page.index, follow: true },
-    openGraph: { title: page.title, description, url: page.canonical, images: [image], type: page.type === 'record' && page.item.kind === 'news' ? 'article' : 'website', siteName: tenant.domain },
-    twitter: { card: 'summary_large_image', title: page.title, description, images: [image] },
+  const description = page.intro ?? 'Demonstration workspace for Lugari Digital Infrastructure.';
+  const item = page.type === 'record' ? page.item : undefined;
+  return {
+    title: page.title, description, alternates: { canonical: page.canonical }, robots: { index: page.index, follow: true },
+    ...socialPreview(page.canonical, page.title, description, item?.image ?? item?.gallery?.[0], item?.kind === 'news'),
   };
 }
 export default async function Page({ params }: Props) {

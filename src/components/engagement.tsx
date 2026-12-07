@@ -134,12 +134,11 @@ export function CopyButton({ value, label = 'Copy link' }: { value?: string; lab
     catch { setMessage('Copy manually: ' + text); }
   }}><Clipboard size={16} />{label}</button>{message && <p role="status" className="small muted break-all">{message}</p>}</div>;
 }
-export function DetailActions({ href, title, kind }: { href: string; title: string; kind: string }) {
+export function DetailActions({ href, shareUrl, title, kind }: { href: string; shareUrl: string; title: string; kind: string }) {
   const state = useSimulation();
   const [feedback, setFeedback] = useState('');
   function share(network: 'facebook' | 'whatsapp') {
-    const url = new URL(href, window.location.origin).href;
-    const target = network === 'facebook' ? 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url) : 'https://wa.me/?text=' + encodeURIComponent(title + ' ' + url);
+    const target = network === 'facebook' ? 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl) : 'https://wa.me/?text=' + encodeURIComponent(title + ' ' + shareUrl);
     window.open(target, '_blank', 'noopener,noreferrer');
   }
   return <div className="flow-tight">
@@ -147,7 +146,7 @@ export function DetailActions({ href, title, kind }: { href: string; title: stri
       <button type="button" className="quiet-button" aria-pressed={state.saved.includes(href)} onClick={() => { toggleList('saved', href); setFeedback(state.saved.includes(href) ? 'Removed from saved items.' : 'Saved on this device.'); }}><Save size={16} />{state.saved.includes(href) ? 'Saved' : 'Save'}</button>
       {(kind === 'events' || kind === 'opportunities') && <button type="button" className="quiet-button" aria-pressed={state.reminders.includes(href)} onClick={() => { toggleList('reminders', href); setFeedback(state.reminders.includes(href) ? 'Reminder removed.' : 'Reminder added to the demo account.'); }}><CalendarPlus size={16} />{state.reminders.includes(href) ? 'Reminder set' : 'Set reminder'}</button>}
       {kind === 'events' && <button type="button" className="quiet-button" aria-pressed={state.responses.includes(href)} onClick={() => { toggleList('responses', href); setFeedback(state.responses.includes(href) ? 'Demo RSVP cancelled.' : 'Demo RSVP recorded on this device.'); }}>{state.responses.includes(href) ? 'Cancel demo RSVP' : 'Demo RSVP'}</button>}
-      <CopyButton /><button type="button" className="quiet-button" onClick={() => share('whatsapp')}><Share2 size={16} />WhatsApp</button>
+      <CopyButton value={shareUrl} /><button type="button" className="quiet-button" onClick={() => share('whatsapp')}><Share2 size={16} />WhatsApp</button>
       <button type="button" className="quiet-button" onClick={() => share('facebook')}>Facebook</button>
     </div>
     {feedback && <p role="status" className="success small">{feedback}</p>}
