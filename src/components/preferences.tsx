@@ -21,12 +21,81 @@ export function PreferenceBridge() {
     root.dataset.saver = preferences.saver ? 'on' : 'off';
     root.lang = preferences.language;
   }, [preferences]);
+  return process.env.NODE_ENV === 'production' ? <OfflineStatus saver={preferences.saver} /> : null;
+}
+
+function OfflineStatus({ saver }: { saver: boolean }) {
+  const [message, setMessage] = useState('');
   useEffect(() => {
-    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    if (!('serviceWorker' in navigator)) return;
+    const workers = navigator.serviceWorker;
+    let cancelled = false;
+    let timer: number;
+    let firstSave = !workers.controller;
+
+    function show(text: string, temporary = false) {
+      if (cancelled) return;
+      window.clearTimeout(timer);
+      setMessage(text);
+      if (temporary) timer = window.setTimeout(() => setMessage(''), 6000);
     }
-  }, []);
-  return null;
+
+    function offline() {
+      show(workers.controller ? 'Offline · Browsing saved pages' : 'Connect to finish saving Lugari.ke');
+    }
+
+    function saved() {
+      if (!firstSave || !navigator.onLine) return;
+      firstSave = false;
+      show('Ready to browse offline', true);
+    }
+
+    function prepare() {
+      const worker = workers.controller;
+      if (!worker || cancelled) return;
+      if (!navigator.onLine) return offline();
+      if (saver) saved();
+      else worker.postMessage('save-photos');
+    }
+
+    function receive(event: MessageEvent) {
+      if (event.source === workers.controller && event.data === 'directory-ready') saved();
+    }
+
+    async function register() {
+      if (!navigator.onLine) return offline();
+      show(firstSave ? 'Saving Lugari.ke for offline use…' : '');
+      try {
+        const registration = await workers.register('/sw.js');
+        if (cancelled) return;
+        if (registration.installing) {
+          const worker = registration.installing;
+          worker.addEventListener('statechange', () => {
+            if (worker.state === 'redundant' && !workers.controller) show('Offline copy unavailable. Reload to try again.', true);
+          });
+        }
+        prepare();
+      } catch {
+        if (!workers.controller) show('Offline copy unavailable. Reload to try again.', true);
+      }
+    }
+
+    workers.addEventListener('controllerchange', prepare);
+    workers.addEventListener('message', receive);
+    window.addEventListener('offline', offline);
+    window.addEventListener('online', register);
+    void register();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      workers.removeEventListener('controllerchange', prepare);
+      workers.removeEventListener('message', receive);
+      window.removeEventListener('offline', offline);
+      window.removeEventListener('online', register);
+    };
+  }, [saver]);
+
+  return message ? <div className="offline-status" role="status"><Translate>{message}</Translate></div> : null;
 }
 
 export function WardPicker({ button = 'Go', action = 'view', initial = '' }: { button?: string; action?: 'view' | 'save'; initial?: string }) {
@@ -87,17 +156,12 @@ export function MyWardLink({ children, className }: { children: ReactNode; class
 
 export function CookieConsent() {
   const { preferences } = useSimulation();
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setVisible(true), 1500);
-    return () => window.clearTimeout(timer);
-  }, []);
-  if (!visible || preferences.consent) return null;
-  return <aside className="cookie-banner" aria-label="Privacy preferences">
-    <p><strong>Your privacy choices</strong><br />Site preferences are stored on this device.</p>
+  if (preferences.consent) return null;
+  return <aside className="cookie-banner" aria-label="Privacy preferences"><div className="wrap">
+    <p>This device stores your site preferences.</p>
     <div className="button-row">
       <Link className="quiet-button" href="/privacy/">Manage settings <ArrowUpRight size={14}/></Link>
       <button className="btn btn-small" onClick={() => setPreference('consent', { analytics: false, personalization: false, marketing: false })}>Use essential only</button>
     </div>
-  </aside>;
+  </div></aside>;
 }

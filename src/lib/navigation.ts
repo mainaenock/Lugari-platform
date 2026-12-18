@@ -24,7 +24,7 @@ export const groups = [
 
 export const privateGroups = {
   account: [['Overview', ''], ['My ward', 'my-ward'], ['Reports', 'reports'], ['Saved items', 'saved'], ['Notifications', 'notifications'], ['Subscriptions', 'subscriptions'], ['Privacy', 'privacy'], ['Settings', 'settings']],
-  portal: [['Dashboard', 'dashboard'], ['Cases', 'cases'], ['Projects', 'projects'], ['Publishing', 'content'], ['Campaigns', 'campaigns'], ['Calendar', 'calendar'], ['Appointments', 'appointments'], ['Public participation', 'public-participation'], ['AI brief', 'ai-brief'], ['Analytics', 'analytics'], ['Team', 'team'], ['Media', 'media']],
+  portal: [['Dashboard', 'dashboard'], ['Cases', 'cases'], ['Projects', 'projects'], ['Publishing', 'content'], ['Campaigns', 'campaigns'], ['Calendar', 'calendar'], ['Appointments', 'appointments'], ['Public participation', 'public-participation'], ['Weekly brief', 'ai-brief'], ['Analytics', 'analytics'], ['Team', 'team'], ['Media', 'media']],
   admin: [['Dashboard', 'dashboard'], ['Moderation', 'moderation'], ['Verification', 'verification'], ['Advertising', 'ads'], ['Audit log', 'audit'], ['Tenants', 'tenants'], ['Media', 'media']],
 } as const;
 

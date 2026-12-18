@@ -1,5 +1,4 @@
 import Link from '@/components/link';
-import { MapPin } from 'lucide-react';
 import { MapPanel, Metric, PageHeading, ResourceGrid, SectionHeading } from './content';
 import { WardPicker } from './preferences';
 import { LocalAnnouncements } from './editors';
@@ -14,12 +13,12 @@ const wardSections: [ResourceKind, string, string][] = [
   ['news', 'Community updates', '/news/'],
 ];
 export function Wards() {
-  return <><PageHeading title="Explore the wards" intro={'Choose a ward to find local projects, schools, events and services in ' + tenant.shortName + '.'}>
+  return <><PageHeading title="Wards of Lugari" intro={'Choose a ward to find local projects, schools, events and services in ' + tenant.shortName + '.'}>
     <WardPicker />
   </PageHeading><section className="wrap section grid">{wardLinks().map(ward => {
     const projects = catalog.list('projects', ward.slug).filter(item => item.trust !== 'Demo data').length;
     return <article className="card" key={ward.slug}><div className="card-body">
-      <span className="action-icon"><MapPin size={22} /></span><h3><Link href={ward.href}>{ward.name}</Link></h3><p className="muted">{ward.summary}</p><p className="small muted">{projects} sourced project {projects === 1 ? 'record' : 'records'} in this directory</p><Link className="text-link" href={ward.href}>Explore {ward.name}</Link>
+      <h3><Link href={ward.href}>{ward.name}</Link></h3><p className="muted">{ward.summary}</p><p className="small muted">{projects} sourced project {projects === 1 ? 'record' : 'records'} in this directory</p>
     </div></article>;
   })}</section></>;
 }

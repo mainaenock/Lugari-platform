@@ -68,7 +68,7 @@ function CaseEditor({ report }: { report: CivicCase }) {
     <div className="split"><h2 id="selected-case-title" tabIndex={-1}>{report.reference}</h2><span className="status">{report.status}</span></div>
     <p className="muted">{wardName(report.ward)} · {report.location} · {report.attachmentCount} photo{report.attachmentCount === 1 ? '' : 's'} recorded</p>
     <p className="break-words">{report.description}</p>
-    <section className="notice flow-tight"><h3>AI-assisted classification · Simulation</h3><p><strong>{suggestion.category}</strong> · Suggested priority: {suggestion.priority}</p><p>{suggestion.summary}</p><p className="small">Check the suggestion before updating the case.</p>
+    <section className="notice flow-tight"><h3>Suggested classification · Demo</h3><p><strong>{suggestion.category}</strong> · Suggested priority: {suggestion.priority}</p><p>{suggestion.summary}</p><p className="small">Check the suggestion before updating the case.</p>
       <div className="button-row"><button className="quiet-button" onClick={() => { setPriority(suggestion.priority); setAssist('Suggested priority applied. Confirm by saving the case.'); }}>Accept priority</button><button className="quiet-button" onClick={() => { setAssist('The priority field is ready for your review.'); document.getElementById('edit-priority')?.focus(); }}>Edit</button><button className="quiet-button" onClick={() => setAssist('Suggestion ignored.')}>Ignore</button></div>
       {assist && <p role="status">{assist}</p>}
     </section>

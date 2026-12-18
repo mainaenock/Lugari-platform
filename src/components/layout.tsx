@@ -8,7 +8,7 @@ import { groups, footerLinks } from '@/lib/navigation';
 import { tenant } from '@/lib/tenant';
 import { translate } from '@/lib/strings';
 import { rememberSearch, setPreference, useSimulation } from '@/services/local';
-import { MyWardLink, Translate } from './preferences';
+import { MyWardLink, Translate, WardPicker } from './preferences';
 
 export function Brand() {
   const branding = tenant.branding;
@@ -63,7 +63,7 @@ export function Header() {
   return <>
     <a className="skip-link" href="#main"><Translate>Skip to content</Translate></a>
     <div className="utility"><div className="wrap utility-inner">
-      <span><MapPin size={13} aria-hidden="true" /> {tenant.county} County, {tenant.country}</span>
+      {path === '/' ? <WardPicker /> : <MyWardLink className="utility-ward"><MapPin size={15} />{t('My ward')}</MyWardLink>}
       <div>
         <button type="button" className="plain utility-button" aria-pressed={state.preferences.saver} onClick={() => setPreference('saver', !state.preferences.saver)}><Signal size={15} /> {t('Data saver')}{state.preferences.saver && ' · On'}</button>
         <button type="button" className="plain utility-button" onClick={() => setPreference('language', state.preferences.language === 'en' ? 'sw' : 'en')} aria-label={state.preferences.language === 'en' ? 'Switch to Kiswahili' : 'Switch to English'}>{state.preferences.language === 'en' ? 'EN' : 'SW'} <ChevronDown size={13} /></button>
@@ -74,13 +74,12 @@ export function Header() {
       <Brand />
       <nav aria-label="Main navigation" className="desktop-nav">
         <button type="button" className="plain" aria-expanded={menu === 'explore'} aria-controls="site-menu" onClick={() => setMenu(menu === 'explore' ? null : 'explore')}>{t('Explore')} <ChevronDown size={14} /></button>
-        <Link aria-current={path.startsWith('/projects') ? 'page' : undefined} href="/projects/">{t('Development')}</Link>
+        <Link aria-current={path.startsWith('/projects') ? 'page' : undefined} href="/projects/">{t('Projects')}</Link>
         <Link aria-current={path.startsWith('/opportunities') ? 'page' : undefined} href="/opportunities/">{t('Opportunities')}</Link>
-        <Link href="/businesses/">{t('Businesses')}</Link><Link href="/community/">{t('Community')}</Link>
-        <MyWardLink><MapPin size={15} />{t('My ward')}</MyWardLink>
+        <Link aria-current={path.startsWith('/businesses') ? 'page' : undefined} href="/businesses/">{t('Businesses')}</Link><Link aria-current={path.startsWith('/community') ? 'page' : undefined} href="/community/">{t('Community')}</Link>
       </nav>
       <div className="header-actions">
-        <button className="icon-button" type="button" onClick={open} aria-label={t('Search')}><Search size={21} /></button>
+        {path !== '/' && <button className="icon-button" type="button" onClick={open} aria-label={t('Search')}><Search size={21} /></button>}
         <Link className="icon-button mobile-only" href="/alerts/" aria-label={t('Alerts')}><Bell size={21} /></Link>
         <Link className="btn btn-small header-report" href="/report/">{t('Report an issue')}</Link>
         <Link className="account-link" href={account} aria-label={t(state.role ? 'Account' : 'Sign in')} title={t(state.role ? 'Account' : 'Sign in')}><UserRound size={19} /><span>{t(state.role ? 'Account' : 'Sign in')}</span></Link>
@@ -99,8 +98,8 @@ export function Header() {
     <nav className="bottom-nav" aria-label="Mobile shortcuts">
       <Link aria-current={path === '/' ? 'page' : undefined} href="/"><House size={20} />{t('Home')}</Link>
       <MyWardLink><MapPin size={20} />{t('My ward')}</MyWardLink>
-      <Link href="/opportunities/"><BriefcaseBusiness size={20} />{t('Opportunities')}</Link>
-      <Link href="/report/"><CircleAlert size={20} />{t('Report')}</Link>
+      <Link aria-current={path.startsWith('/opportunities') ? 'page' : undefined} href="/opportunities/"><BriefcaseBusiness size={20} />{t('Opportunities')}</Link>
+      <Link aria-current={path.startsWith('/report') ? 'page' : undefined} href="/report/"><CircleAlert size={20} />{t('Report')}</Link>
       <button type="button" className="plain" aria-expanded={menu === 'mobile'} onClick={() => { setMenu(menu === 'mobile' ? null : 'mobile'); window.scrollTo({ top: 0 }); }}><Menu size={20} />{t('Menu')}</button>
     </nav>
     <dialog className="dialog" ref={dialog} aria-labelledby="global-search-title" onClick={event => { if (event.target === dialog.current) close(); }}>
@@ -116,8 +115,8 @@ export function Header() {
 
 export function Footer() {
   return <footer className="site-footer"><div className="wrap footer-grid">
-    <div><Brand /><p>An independent community platform for {tenant.shortName}, {tenant.county} County, Kenya.</p><p>For government services and official applications, use the linked public offices.</p></div>
+    <div><Brand /><p>An independent directory for {tenant.shortName} residents in {tenant.county} County, Kenya.</p></div>
     {groups.slice(0, 3).map(group => <div key={group.title}><h2>{group.title}</h2>{group.links.slice(0, 5).map(([label, href]) => <Link href={href} key={href}>{label}</Link>)}</div>)}
-    <div><h2>Platform</h2>{footerLinks.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}</div>
+    <div><h2>Lugari.ke</h2>{footerLinks.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}</div>
   </div><div className="wrap footer-bottom"><span>© {tenant.domain}</span><span>Independent of the Government of Kenya.</span><Link href="/sign-in/">Demo workspaces</Link></div></footer>;
 }

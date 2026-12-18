@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from '@/components/link';
-import { ChevronDown, ShieldCheck, Sparkles } from 'lucide-react';
+import { ChevronDown, ShieldCheck } from 'lucide-react';
 import { privateGroups } from '@/lib/navigation';
 import { tenant } from '@/lib/tenant';
 import type { Role } from '@/lib/types';
@@ -58,7 +58,7 @@ function InstitutionView({ section }: { section: string }) {
     <div className="grid two"><BarChart name="Issue categories" rows={topics} /><BarChart name="Reports by ward" rows={tenant.wards.map(ward => [ward.name, state.cases.filter(item => item.ward === ward.slug).length])} /></div>
   </div>;
   if (section === 'ai-brief') return <div className="flow">
-    <section className="panel flow"><p className="eyebrow"><Sparkles size={16}/> AI-generated summary · Simulation</p><h2>Weekly {tenant.shortName} brief</h2><p className="notice">Review before action. This summary uses example records and local demo activity.</p>
+    <section className="panel flow"><h2>Weekly {tenant.shortName} brief</h2><p className="notice">This summary uses demo reports stored on this device.</p>
       <p>{total ? total + ' reports are recorded in this browser. ' + unresolved.length + ' are still open.' : 'There are no demo reports in this browser yet.'} {topics[0] && topics[0][0] + ' is the most common reported category.'}</p>
     </section>
     <div className="grid two"><BarChart name="Community concerns" rows={topics} /><BarChart name="Ward distribution" rows={tenant.wards.map(ward => [ward.name, unresolved.filter(item => item.ward === ward.slug).length])} /></div>
@@ -72,7 +72,7 @@ function InstitutionView({ section }: { section: string }) {
     <div className="metric-grid"><Metric value={total} label="Community reports" /><Metric value={unresolved.length} label="Unresolved cases" /><Metric value={(state.items['project draft'] || []).filter(item => item.status !== 'Published').length} label="Project drafts" /><Metric value={state.campaigns.length} label="Communication campaigns" /></div>
     <div className="grid two">
       <section className="panel flow-tight"><h2>Case work</h2><p>{unresolved.length} reports to review, verify or refer.</p><Link className="text-link" href="/portal/cases/">Open case inbox</Link></section>
-      <section className="panel flow-tight"><h2>Executive brief</h2><p>Review common concerns and open cases in the weekly briefing.</p><Link className="text-link" href="/portal/ai-brief/">Open the AI brief</Link></section>
+      <section className="panel flow-tight"><h2>Executive brief</h2><p>Review common concerns and open cases in the weekly briefing.</p><Link className="text-link" href="/portal/ai-brief/">Open weekly brief</Link></section>
       <section className="panel flow-tight"><h2>Publishing</h2><p>{(state.items.announcement || []).filter(item => item.status === 'Published').length} published announcements in this browser.</p><Link className="text-link" href="/portal/content/">Manage announcements</Link></section>
       <section className="panel flow-tight"><h2>Calendar</h2><p>{events.length} example community events in the directory.</p><Link className="text-link" href="/portal/calendar/">See events and appointments</Link></section>
     </div><BarChart name="Issue categories" rows={topics} />

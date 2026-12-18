@@ -42,7 +42,7 @@ export function ReviewDesk({ section }: { section: 'moderation' | 'verification'
     </section>
     {entry && <section className="panel flow"><h2>{entry.title}</h2><p className="eyebrow">{entry.category}</p><p className="break-words">{entry.description}</p>
       {section === 'verification' && <p className="notice">Reviewer: Platform admin demo. Document verification is simulated.</p>}
-      {moderation && <p className="notice">AI-assisted review example: compare this record’s source, privacy and attribution before deciding.</p>}
+      {moderation && <p className="notice">Check the source, attribution and any personal details before publishing.</p>}
       <div className="button-row">{['Approved', 'Rejected', 'Changes requested', 'Escalated'].map(action => <button className={action === 'Approved' ? 'btn' : 'quiet-button'} key={action} onClick={() => { decide(entry.id, action); setNotice(action + ' in demo mode. Decision recorded in the audit log.'); }}>{action === 'Approved' ? 'Approve' : action === 'Rejected' ? 'Reject' : action === 'Escalated' ? 'Escalate' : 'Request changes'}</button>)}</div>
       {notice && <p className="success" role="status">{notice}</p>}
     </section>}

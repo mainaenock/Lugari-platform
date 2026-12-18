@@ -12,7 +12,7 @@ async function enterRole(page: Page, role: 'resident' | 'institution' | 'platfor
 
 test('homepage, search and keyboard navigation', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /everything lugari.*one place/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lugari', level: 1, exact: true })).toBeVisible();
   await dismissConsent(page);
   await page.keyboard.press('Control+k');
   const dialog = page.getByRole('dialog');
@@ -177,15 +177,38 @@ test('publishing updates the ward while private pages stay noindex', async ({ pa
   await expect(page.getByRole('heading', { name: 'Example Mautuma market notice' })).toHaveCount(0);
 });
 
-test('static export serves offline fallback and manifest', async ({ page, context, request }) => {
+test('a single visit saves the public directory and search for offline browsing', async ({ page, context, request }) => {
   const response = await request.get('/manifest.webmanifest');
   expect(response.ok()).toBeTruthy();
   expect((await response.json()).display).toBe('standalone');
   await page.goto('/');
-  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
-  await page.reload();
-  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBeTruthy();
+  await expect(page.getByText('Ready to browse offline')).toBeVisible({ timeout: 45_000 });
   await context.setOffline(true);
-  await page.goto('/about/');
-  await expect(page.getByRole('heading', { name: 'You’re offline' })).toBeVisible();
+
+  // Navigate from the original tab, then reopen the site without its in-memory router.
+  await page.getByRole('link', { name: 'All projects' }).click();
+  await expect(page.getByRole('heading', { name: 'Development projects' })).toBeVisible();
+  const reopened = await context.newPage();
+  await page.close();
+  await reopened.goto('/');
+  await expect(reopened.getByText('Offline · Browsing saved pages')).toBeVisible();
+  await reopened.getByRole('searchbox').fill('Mautuma transformer');
+  await reopened.getByRole('searchbox').press('Enter');
+  await reopened.getByRole('link', { name: 'Lukusi Electricity Project' }).click();
+  await expect(reopened.getByRole('heading', { name: 'Project photos' })).toBeVisible();
+  const photo = reopened.getByAltText(/wooden power poles loaded/i);
+  await photo.scrollIntoViewIfNeeded();
+  await expect.poll(() => photo.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+
+  await reopened.goto('/wards/mautuma/');
+  await expect(reopened.getByRole('heading', { name: 'Mautuma Ward', exact: true })).toBeVisible();
+  await reopened.goto('/opportunities/?category=Tender');
+  await expect(reopened.getByRole('combobox', { name: /^Category/ })).toHaveValue('Tender');
+  await reopened.goto('/about/');
+  await expect(reopened.getByRole('heading', { name: 'About Lugari.ke' })).toBeVisible();
+
+  await reopened.goto('/account/');
+  await expect(reopened.getByRole('heading', { name: 'You’re offline' })).toBeVisible();
+  await reopened.getByRole('link', { name: 'Browse Lugari offline' }).click();
+  await expect(reopened.getByRole('heading', { name: 'Lugari', exact: true })).toBeVisible();
 });

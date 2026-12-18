@@ -9,7 +9,7 @@ import { CookieConsent, PreferenceBridge } from '@/components/preferences';
 
 const description = 'Find development projects, jobs, bursaries, services and community updates across Lugari’s six wards.';
 export const metadata: Metadata = {
-  metadataBase: baseUrl, title: { default: tenant.domain + ' | Everything Lugari. One place.', template: '%s | ' + tenant.domain },
+  metadataBase: baseUrl, title: { default: tenant.domain + ' | Lugari community directory', template: '%s | ' + tenant.domain },
   description, applicationName: tenant.name, manifest: '/manifest.webmanifest',
   ...socialPreview('/', tenant.name, description, heroPhoto),
   icons: { icon: '/mark.svg', apple: '/icon-192.png' },
@@ -22,6 +22,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     {/* Preferences are restored before the browser paints the first frame. */}
     <script dangerouslySetInnerHTML={{ __html: restorePreferences }} />
   </head><body>
-    <PreferenceBridge /><Header /><main id="main" tabIndex={-1}>{children}</main><Footer /><CookieConsent />
+    <PreferenceBridge /><Header /><main id="main" tabIndex={-1}>{children}</main><CookieConsent /><Footer />
   </body></html>;
 }

@@ -1,6 +1,6 @@
 import Link from '@/components/link';
 import type { ReactNode } from 'react';
-import { CalendarDays, ClipboardList, Landmark, Radio, WifiOff } from 'lucide-react';
+import { Radio, WifiOff } from 'lucide-react';
 import { tenant, constituencySource, countySource } from '@/lib/tenant';
 import { directories, isDirectory, publicPages } from '@/lib/routes';
 import { catalog } from '@/services/catalog';
@@ -163,9 +163,9 @@ function ExtraContent({ path }: { path: string }): ReactNode {
     case 'register': return <SignIn registration />;
     case 'contact': return <><div className="grid two">{panel('Constituency information', 'For official services use Lugari NG-CDF or the relevant government office.', 'Lugari NG-CDF website', 'https://lugari.ngcdf.go.ke/')}{panel('Corrections and updates', 'If you can identify a record that needs to change, send a correction with the relevant source.', 'Suggest a correction', '/corrections/')}</div><IntakeForm bucket="platform feedback" label="Share platform feedback" /></>;
     case 'about': return <div className="grid">{[
-      panel('For residents', 'Find your ward, search opportunities and follow what is happening near you.', 'Find your ward', '/wards/'),
-      panel('For businesses', 'Discover how people can find local services by ward and category.', 'Browse businesses', '/businesses/'),
-      panel('For institutions', 'Explore the demonstration workspace for cases, development and communications.', 'Demo workspaces', '/sign-in/'),
+      panel('For residents', 'Look up schools, projects and events in your ward.', 'Find your ward', '/wards/'),
+      panel('For businesses', 'Look up suppliers and local services by ward.', 'Browse businesses', '/businesses/'),
+      panel('For institutions', 'Try handling resident reports and publishing ward notices in the demo.', 'Demo workspaces', '/sign-in/'),
     ]}</div>;
     case 'terms': return <div className="grid two">{[
       panel('Responsibility for public information', 'Use the dated source links to confirm official deadlines, eligibility and decisions. Example records are marked in the directory.', 'Data sources', '/sources/'),
@@ -181,6 +181,5 @@ export function PublicPage({ path }: { path: string }) {
   if (isDirectory(path)) return <DirectoryPage kind={path} />;
   const [title, intro] = publicPages[path];
   const narrow = ['report', 'report/status', 'report/status/LUG-84721', 'privacy', 'appointments', 'corrections', 'offline'].includes(path);
-  const icon = path === 'events' ? <CalendarDays/> : path.startsWith('report') ? <ClipboardList/> : path === 'leadership' ? <Landmark/> : null;
-  return <><PageHeading title={title} intro={intro}>{icon}</PageHeading><div className={(narrow ? 'narrow' : 'wrap') + ' section flow'}><ExtraContent path={path} /></div></>;
+  return <><PageHeading title={title} intro={intro} /><div className={(narrow ? 'narrow' : 'wrap') + ' section flow'}><ExtraContent path={path} /></div></>;
 }

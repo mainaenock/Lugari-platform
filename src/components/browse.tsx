@@ -53,24 +53,36 @@ function DirectoryFilters({ kind, fixedCategory, startingCategory }: { kind: Res
     setLimit(pageSize);
   }
   function clear() { setFilters({}); setLimit(pageSize); }
+  const primary = fixedCategory ? 1 : 2;
+  const advanced = options.slice(primary).filter(option => option.values.length);
+  const active = advanced.filter(option => filters[option.label]).length;
+
+  function field(option: typeof options[number]) {
+    return <label className="field" key={option.label}>{option.label}
+      <select value={filters[option.label] || ''} onChange={event => set(option.label, event.target.value)}>
+        <option value="">All</option>{option.values.map(value => <option key={value}>{value}</option>)}
+      </select>
+    </label>;
+  }
+
   return <div className="flow">
-    <details className="panel filter-panel" open><summary>Search and filters</summary>
+    <div className="directory-search">
       <div className="filters">
-        <label className="field">Search<input type="search" placeholder={'Search ' + directories[kind].title.toLowerCase()} value={filters.Search || ''} onChange={event => set('Search', event.target.value)} /></label>
-        {options.filter(option => option.values.length).map(option => <label className="field" key={option.label}>{option.label}
-          <select value={filters[option.label] || ''} onChange={event => set(option.label, event.target.value)}>
-            <option value="">All</option>{option.values.map(value => <option key={value}>{value}</option>)}
-          </select>
-        </label>)}
+        <label className="field">Search<input type="search" placeholder={directories[kind].singular + ' name'} value={filters.Search || ''} onChange={event => set('Search', event.target.value)} /></label>
+        {options.slice(0, primary).map(field)}
         <label className="field">Sort<select value={sort} onChange={event => set('Sort', event.target.value)}><option value="">Featured</option><option>Title</option><option>Newest</option>{kind === 'opportunities' && <option>Closing date</option>}</select></label>
       </div>
-    </details>
-    <div className="split"><p role="status"><strong>{filtered.length}</strong> {filtered.length === 1 ? 'result' : 'results'}</p><div className="button-row">
+      {advanced.length > 0 && <details className="filter-panel">
+        <summary>More filters{active > 0 && ' (' + active + ')'}</summary>
+        <div className="filters">{advanced.map(field)}</div>
+      </details>}
+    </div>
+    <div className="split result-toolbar"><p role="status"><strong>{filtered.length}</strong> {filtered.length === 1 ? 'result' : 'results'}</p><div className="button-row">
       {(kind === 'projects' || kind === 'events') && <><button type="button" className="chip" aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
         {kind === 'projects' && !preferences.saver && <button type="button" className="chip" aria-pressed={view === 'map'} onClick={() => setView('map')}>Locations</button>}
         {kind === 'events' && <button type="button" className="chip" aria-pressed={view === 'calendar'} onClick={() => setView('calendar')}>Calendar</button>}
       </>}
-      <button className="quiet-button" onClick={clear}>Clear filters</button>
+      {Object.values(filters).some(Boolean) && <button className="quiet-button" onClick={clear}>Clear filters</button>}
     </div></div>
     {view === 'map' && !preferences.saver && filtered.length > 0 && <MapPanel query={(filters.Ward || tenant.shortName) + ', ' + tenant.county} title="Explore project locations" />}
     {filtered.length === 0 ? <Empty title="No matches for these filters"><button className="btn" onClick={clear}>Reset filters</button><Link className="text-link" href="/account/subscriptions/">Set alert preferences</Link></Empty>
