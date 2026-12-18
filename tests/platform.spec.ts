@@ -62,16 +62,61 @@ test('large text, services and ward shortcuts work on a narrow phone', async ({ 
   await expect(page.getByRole('button', { name: 'Tafuta', exact: true })).toHaveCSS('white-space', 'nowrap');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.getByRole('link', { name: 'Huduma', exact: true }).click();
-  await page.getByText('Elimu', { exact: true }).click();
+  await page.getByRole('tab', { name: 'Elimu', exact: true }).click();
   await page.getByRole('link', { name: 'Tafuta shule' }).click();
   await expect(page.getByRole('heading', { name: 'Orodha ya shule' })).toBeVisible();
   await page.getByRole('button', { name: 'Switch to English' }).click();
   await navigation.getByRole('link', { name: 'My ward' }).click();
   await page.getByRole('link', { name: 'Mautuma', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Mautuma Ward' })).toBeVisible();
-  await page.getByRole('link', { name: 'View all', exact: true }).first().click();
+  await page.getByRole('tab', { name: 'Projects' }).click();
+  await expect(page.getByRole('heading', { name: 'Development projects' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole('link', { name: 'View all', exact: true }).click();
   await expect(page.getByRole('combobox', { name: /^Ward\b/ })).toHaveValue('Mautuma');
   await expect(navigation.getByRole('link', { name: 'My ward' })).toHaveAttribute('href', '/wards/mautuma/');
+});
+
+test('ward tabs switch in place, support keyboard navigation and restore the selected topic', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/wards/mautuma/');
+  await dismissConsent(page);
+  const news = page.getByRole('tab', { name: 'Community news' });
+  const projects = page.getByRole('tab', { name: 'Development projects' });
+  await expect(news).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel')).toHaveCount(1);
+  await news.press('ArrowRight');
+  await expect(projects).toBeFocused();
+  await expect(page).toHaveURL(/mautuma\/#projects$/);
+  await expect(page.getByRole('heading', { name: 'Lukusi Electricity Project' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/projects/?ward=mautuma');
+  await expect(page.getByRole('heading', { name: 'Community news' })).toHaveCount(0);
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Services' }).click();
+  await expect(page.getByRole('heading', { name: 'Services', exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Mautuma Ward' })).toBeVisible();
+  await expect(projects).toHaveAttribute('aria-selected', 'true');
+  await projects.press('End');
+  await expect(page.getByRole('tabpanel', { name: 'About this ward' })).toBeVisible();
+  await page.goBack();
+  await expect(projects).toHaveAttribute('aria-selected', 'true');
+  await page.reload();
+  await expect(projects).toHaveAttribute('aria-selected', 'true');
+  await projects.press('Home');
+  await expect(news).toBeFocused();
+  await expect(page.getByRole('link', { name: 'All news' })).toBeVisible();
+});
+
+test('education, farming and related pages expose their own topics', async ({ page }) => {
+  await page.goto('/education/');
+  await page.getByRole('tab', { name: /Questions/ }).click();
+  await expect(page.getByRole('heading', { name: 'Where do I submit documents?' })).toBeVisible();
+  await page.goto('/agriculture/#training');
+  await expect(page.getByRole('heading', { name: 'Farm training and attachments' })).toBeVisible();
+  await page.goto('/projects/');
+  const related = page.getByRole('navigation', { name: 'Project sections' });
+  await related.getByRole('link', { name: 'Project records' }).click();
+  await expect(related.getByRole('link', { name: 'Project records' })).toHaveAttribute('aria-current', 'page');
 });
 
 test('news can be read aloud in the selected language and stopped', async ({ page }) => {
@@ -251,10 +296,14 @@ test('a single visit saves the public directory and search for offline browsing'
   await expect.poll(() => photo.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 
   await reopened.goto('/services/');
-  await reopened.getByText('Education', { exact: true }).click();
+  await reopened.getByRole('tab', { name: 'Farming' }).click();
+  await expect(reopened.getByRole('link', { name: 'Farm supplies' })).toBeVisible();
+  await reopened.getByRole('tab', { name: 'Education' }).click();
   await expect(reopened.getByRole('link', { name: 'Bursary forms' })).toBeVisible();
   await reopened.goto('/wards/mautuma/');
   await expect(reopened.getByRole('heading', { name: 'Mautuma Ward', exact: true })).toBeVisible();
+  await reopened.getByRole('tab', { name: /projects/i }).click();
+  await expect(reopened.getByRole('heading', { name: 'Lukusi Electricity Project' })).toBeVisible();
   await reopened.goto('/opportunities/?category=Tender');
   await expect(reopened.getByRole('combobox', { name: /^Category/ })).toHaveValue('Tender');
   await reopened.goto('/about/');

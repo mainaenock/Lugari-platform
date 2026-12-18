@@ -1,6 +1,7 @@
 import Link from '@/components/link';
 import type { ReactNode } from 'react';
-import { ChevronDown, ChevronRight, Radio, WifiOff } from 'lucide-react';
+import { BriefcaseBusiness, ChevronRight, GraduationCap, HandHelping, Landmark, Radio, Sprout, Store, Users, WifiOff } from 'lucide-react';
+import { SectionLinks, SectionTabs } from './section-tabs';
 import { groups, newsLinks, projectLinks } from '@/lib/navigation';
 import { Translate } from './preferences';
 import { tenant, constituencySource, countySource } from '@/lib/tenant';
@@ -20,26 +21,43 @@ function panel(title: string, text: string, label?: string, href?: string) {
   return <article className="panel flow-tight" key={title}><h2 className="text-xl">{title}</h2><p className="muted">{text}</p>{href && (href.startsWith('/') ? <Link className="text-link" href={href}>{label}</Link> : <a className="text-link" href={href}>{label}</a>)}</article>;
 }
 
+const serviceIcons = {
+  education: GraduationCap, jobs: BriefcaseBusiness, farming: Sprout, business: Store,
+  government: Landmark, community: Users, help: HandHelping,
+};
+
 function Services() {
-  return <div className="service-list">
-    {groups.map(group => <details key={group.title} name="services">
-      <summary>
-        <span><Translate>{group.title}</Translate></span>
-        <ChevronDown size={24} aria-hidden="true" />
-      </summary>
-      {group.links.map(([label, href]) => <Link href={href} key={href}>
-        <Translate>{label}</Translate><ChevronRight size={20} aria-hidden="true" />
-      </Link>)}
-    </details>)}
-  </div>;
+  return <SectionTabs name="Services" topics={groups.map(group => {
+    const Icon = serviceIcons[group.id];
+    return {
+      id: group.id, label: group.label,
+      content: <div className="service-directory">
+        <div className="service-intro">
+          <Icon size={42} strokeWidth={1.6} aria-hidden="true" />
+          <h2><Translate>{group.title}</Translate></h2>
+        </div>
+        <div className="service-list">
+          {group.links.map(([label, href]) => <Link href={href} key={href}>
+            <Translate>{label}</Translate><ChevronRight size={22} aria-hidden="true" />
+          </Link>)}
+        </div>
+      </div>,
+    };
+  })} />;
+}
+
+function RelatedPages({ path }: { path: string }) {
+  const url = '/' + path + '/';
+  const news = [['News', '/news/'], ...newsLinks] as const;
+  const projects = [['Projects', '/projects/'], ...projectLinks] as const;
+  if (news.some(([, href]) => href === url)) return <SectionLinks name="News sections" links={news} path={url} />;
+  if (projects.some(([, href]) => href === url)) return <SectionLinks name="Project sections" links={projects} path={url} />;
+  return null;
 }
 
 function DirectoryPage({ kind }: { kind: keyof typeof directories }) {
   const page = directories[kind];
-  return <><PageHeading title={page.title} intro={page.intro}>
-    {(kind === 'news' || kind === 'projects') && (kind === 'news' ? newsLinks : projectLinks).map(([label, href]) =>
-      <Link className="chip" key={href} href={href}><Translate>{label}</Translate></Link>
-    )}
+  return <><RelatedPages path={kind} /><PageHeading title={page.title} intro={page.intro}>
     {kind === 'opportunities' && <><Link className="chip" href="/jobs/"><Translate>Jobs</Translate></Link><Link className="chip" href="/education/"><Translate>Bursaries and education</Translate></Link><Link className="chip" href="/account/subscriptions/"><Translate>Set alerts</Translate></Link></>}
     {kind === 'public-participation' && <Link className="chip" href="/appointments/"><Translate>Request an appointment</Translate></Link>}
     {kind === 'alerts' && <Link className="chip" href="/account/subscriptions/"><Translate>Get ward alerts</Translate></Link>}
@@ -52,30 +70,37 @@ function DirectoryPage({ kind }: { kind: keyof typeof directories }) {
   </div></>;
 }
 function Education() {
-  return <>
-    <section className="panel flow"><div className="chip-row"><TrustBadge trust="Official source" /></div><h2><Translate>Lugari NG-CDF bursaries</Translate></h2><p><Translate>Use the official form as a reference. Confirm current application dates, eligibility and submission instructions with Lugari NG-CDF.</Translate></p>
-      <div className="button-row"><a className="btn" href={officialBursary}><Translate>View official bursary form</Translate></a><Link className="text-link" href="/account/subscriptions/"><Translate>Set bursary reminders</Translate></Link></div></section>
-    <section className="flow-tight"><SectionHeading title="Scholarships and training" href="/opportunities/" /><ResourceGrid items={catalog.list('opportunities').filter(item => ['Scholarship', 'Training', 'Attachment'].includes(item.category))} /></section>
-    <section className="flow-tight"><SectionHeading title="Find a school" href="/schools/" link="School directory" /><ResourceGrid items={catalog.list('schools').slice(0, 3)} /></section>
-    <section className="panel flow-tight"><h2><Translate>Questions about applying</Translate></h2>
-      <details><summary className="min-h-11 font-bold">When is the next bursary deadline?</summary><p>Check the official intake notice or contact the constituency office. Application windows can change.</p></details>
-      <details><summary className="min-h-11 font-bold">Where do I submit documents?</summary><p>Use the process announced by the official administrator. Lugari.ke links to the form and does not collect application documents.</p></details>
-    </section>
-  </>;
+  return <SectionTabs name="Bursaries and education" topics={[
+    { id: 'bursaries', label: 'Bursary forms', content: <section className="panel flow"><div className="chip-row"><TrustBadge trust="Official source" /></div><h2><Translate>Lugari NG-CDF bursaries</Translate></h2><p><Translate>Use the official form as a reference. Confirm current application dates, eligibility and submission instructions with Lugari NG-CDF.</Translate></p>
+      <div className="button-row"><a className="btn" href={officialBursary}><Translate>View official bursary form</Translate></a><Link className="text-link" href="/account/subscriptions/"><Translate>Set bursary reminders</Translate></Link></div></section> },
+    { id: 'scholarships', label: 'Scholarships and training', short: 'Scholarships', content:
+      <section className="flow-tight"><SectionHeading title="Scholarships and training" href="/opportunities/" /><ResourceGrid items={catalog.list('opportunities').filter(item => ['Scholarship', 'Training', 'Attachment'].includes(item.category))} /></section> },
+    { id: 'schools', label: 'Find a school', short: 'Schools', content:
+      <section className="flow-tight"><SectionHeading title="Find a school" href="/schools/" link="School directory" /><ResourceGrid items={catalog.list('schools').slice(0, 3)} /></section> },
+    { id: 'questions', label: 'Questions about applying', short: 'Questions', content:
+      <section className="panel flow-tight"><h2><Translate>Questions about applying</Translate></h2>
+      <div className="flow-tight"><h3><Translate>When is the next bursary deadline?</Translate></h3><p><Translate>Check the official intake notice or contact the constituency office. Application windows can change.</Translate></p></div>
+      <div className="flow-tight"><h3><Translate>Where do I submit documents?</Translate></h3><p><Translate>Use the process announced by the official administrator. Lugari.ke links to the form and does not collect application documents.</Translate></p></div>
+    </section> },
+  ]} />;
 }
+
 function Agriculture() {
-  return <>
-    <section className="panel flow"><h2><Translate>Local market prices</Translate></h2><div className="data-table"><table><caption>Demo data · Illustrative prices from a sample market survey</caption>
+  return <SectionTabs name="Farming" topics={[
+    { id: 'prices', label: 'Local market prices', short: 'Prices', content:
+      <section className="panel flow"><h2><Translate>Local market prices</Translate></h2><div className="data-table"><table><caption>Demo data · Illustrative prices from a sample market survey</caption>
       <thead><tr>{['Product', 'Market', 'Price', 'Recorded', 'Source'].map(header => <th key={header} scope="col">{header}</th>)}</tr></thead>
       <tbody>{prices.map(row => <tr key={row.product}><th scope="row">{row.product}</th><td>{row.market}</td><td>{money(row.price)} / {row.unit}</td><td>{formatDate(row.date)}{row.date < '2026-11-01' && <><br/><span className="status" data-tone="warm">Example · Outdated</span></>}</td><td>Sample survey</td></tr>)}</tbody>
-    </table></div></section>
-    <section><SectionHeading title="Farm training and attachments" href="/opportunities/?category=Agriculture" /><ResourceGrid items={catalog.list('opportunities').filter(item => item.keywords?.includes('Agriculture') || item.category === 'Agriculture')} /></section>
-    <section className="grid">{[
+    </table></div></section> },
+    { id: 'training', label: 'Farm training and attachments', short: 'Training', content:
+      <section><SectionHeading title="Farm training and attachments" href="/opportunities/" link="All opportunities" /><ResourceGrid items={catalog.list('opportunities').filter(item => item.keywords?.includes('Agriculture') || item.category === 'Agriculture')} /></section> },
+    { id: 'supplies', label: 'Supplies and markets', short: 'Supplies', content:
+      <section className="grid">{[
       panel('Agrovets and farm supplies', 'Browse the directory for seeds, feeds and equipment.', 'Find an agrovet', '/businesses/?category=Agrovet'),
       panel('Livestock and produce', 'Compare the example listings and inspect items before payment.', 'Open the marketplace', '/marketplace/'),
       panel('Agricultural extension', 'Use the county website for published contacts and agricultural programmes.', 'County Government of Kakamega', 'https://kakamega.go.ke/'),
-    ]}</section>
-  </>;
+    ]}</section> },
+  ]} />;
 }
 
 function Ledger({ all = false }: { all?: boolean }) {
@@ -155,10 +180,8 @@ function AnnualReport() {
 }
 function ExtraContent({ path }: { path: string }): ReactNode {
   switch (path) {
-    case 'services': return <Services />;
     case 'search': return <SearchResults />;
     case 'jobs': return <Browse kind="opportunities" fixedCategory="Job" />;
-    case 'education': return <Education />;
     case 'report': return <><Link className="text-link" href="/report/status/"><Translate>Track an existing report</Translate></Link><ReportForm /></>;
     case 'report/status': return <CaseTracker />;
     case 'report/status/LUG-84721': return <CaseTracker sample />;
@@ -170,7 +193,6 @@ function ExtraContent({ path }: { path: string }): ReactNode {
     case 'data': return <Ledger all />;
     case 'data/projects': return <Ledger />;
     case 'announcements': return <><LocalAnnouncements /><ResourceGrid items={catalog.list('news').filter(item => item.trust === 'Official source')} /><Link className="text-link" href="/news/"><Translate>Read all news and stories</Translate></Link></>;
-    case 'agriculture': return <Agriculture />;
     case 'access/ussd': return <UssdSimulator />;
     case 'advertise': return <><div className="grid">{[panel('Directory listing', 'Help residents discover a service by name, category or ward.'), panel('Featured placement', 'Highlight an offer on the homepage or directory with a visible Sponsored label.'), panel('Opt-in messages', 'Estimate ward or interest reach for SMS and WhatsApp campaigns.') ]}</div><p className="notice"><TrustBadge trust="Sponsored" /> Paid placements use a visible disclosure. Estimates below use demo pricing and audience counts.</p><AdEstimate /></>;
     case 'appointments': return <><p className="notice">Appointment requests are simulated. For a real appointment, contact the office directly.</p><IntakeForm bucket="appointment" label="Request an appointment" /><Link className="text-link" href="/leadership/">Find public office information</Link></>;
@@ -201,6 +223,8 @@ function ExtraContent({ path }: { path: string }): ReactNode {
 export function PublicPage({ path }: { path: string }) {
   if (isDirectory(path)) return <DirectoryPage kind={path} />;
   const [title, intro] = publicPages[path];
-  const narrow = ['services', 'report', 'report/status', 'report/status/LUG-84721', 'privacy', 'appointments', 'corrections', 'offline'].includes(path);
-  return <><PageHeading title={title} intro={intro} /><div className={(narrow ? 'narrow' : 'wrap') + ' section flow'}><ExtraContent path={path} /></div></>;
+  const CategoryPage = path === 'services' ? Services : path === 'education' ? Education : path === 'agriculture' ? Agriculture : null;
+  if (CategoryPage) return <><PageHeading title={title} intro={intro} /><CategoryPage /></>;
+  const narrow = ['report', 'report/status', 'report/status/LUG-84721', 'privacy', 'appointments', 'corrections', 'offline'].includes(path);
+  return <><RelatedPages path={path} /><PageHeading title={title} intro={intro} /><div className={(narrow ? 'narrow' : 'wrap') + ' section flow'}><ExtraContent path={path} /></div></>;
 }

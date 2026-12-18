@@ -13,30 +13,30 @@ export function sectionFor(path: string) {
 }
 
 export const groups = [
-  { title: 'Education', links: [
+  { id: 'education', label: 'Education', title: 'Education', links: [
     ['Bursary forms', '/education/'], ['Find a school', '/schools/'],
     ['Scholarships', '/opportunities/?category=Scholarship'], ['Training', '/opportunities/?category=Training'],
   ] },
-  { title: 'Jobs and opportunities', links: [
+  { id: 'jobs', label: 'Jobs', title: 'Jobs and opportunities', links: [
     ['Find a job', '/jobs/'], ['Attachments', '/opportunities/?category=Attachment'],
     ['Tenders', '/opportunities/?category=Tender'], ['All opportunities', '/opportunities/'],
   ] },
-  { title: 'Farming', links: [
+  { id: 'farming', label: 'Farming', title: 'Farming', links: [
     ['Market prices and training', '/agriculture/'], ['Farm supplies', '/businesses/?category=Agrovet'],
     ['Livestock and produce', '/marketplace/'],
   ] },
-  { title: 'Business and trade', links: [
+  { id: 'business', label: 'Business', title: 'Business and trade', links: [
     ['Find a business', '/businesses/'], ['Find a skilled worker', '/talent/'], ['Marketplace', '/marketplace/'],
   ] },
-  { title: 'Government and leadership', links: [
+  { id: 'government', label: 'Government', title: 'Government and leadership', links: [
     ['Local leaders', '/leadership/'], ['Public offices and groups', '/organizations/'],
     ['Request an appointment', '/appointments/'], ['Have your say', '/public-participation/'],
   ] },
-  { title: 'Community', links: [
+  { id: 'community', label: 'Community', title: 'Community', links: [
     ['Events', '/events/'], ['Culture and community', '/community/'], ['Sports', '/sports/'],
     ['Lugari Live', '/live/'], ['Announcements', '/announcements/'],
   ] },
-  { title: 'Help and reporting', links: [
+  { id: 'help', label: 'Help', title: 'Help and reporting', links: [
     ['Report a problem', '/report/'], ['Track a report', '/report/status/'], ['Reported problems', '/community/issues/'],
     ['Suggest a correction', '/corrections/'], ['Phone services (USSD demo)', '/access/ussd/'], ['Contact', '/contact/'],
   ] },
