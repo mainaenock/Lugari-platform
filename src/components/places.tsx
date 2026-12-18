@@ -1,59 +1,80 @@
 import Link from '@/components/link';
-import { MapPanel, Metric, PageHeading, ResourceGrid, SectionHeading } from './content';
-import { WardPicker } from './preferences';
+import { ChevronRight } from 'lucide-react';
+import { MapPanel, PageHeading, SectionHeading } from './content';
+import { LocalDate, SaveWard, Translate, WardChoice } from './preferences';
 import { LocalAnnouncements } from './editors';
-import { catalog, wardLinks } from '@/services/catalog';
+import { catalog, resourceUrl, wardLinks } from '@/services/catalog';
 import { constituencySource, tenant, wardStatisticsSource, type Ward } from '@/lib/tenant';
 import type { ResourceKind } from '@/lib/types';
 
-const wardSections: [ResourceKind, string, string][] = [
-  ['projects', 'Development projects', '/projects/'], ['opportunities', 'Jobs and training', '/opportunities/'],
-  ['schools', 'Schools', '/schools/'], ['businesses', 'Local businesses', '/businesses/'],
-  ['events', 'Community events', '/events/'], ['public-participation', 'Local consultations', '/public-participation/'],
-  ['news', 'Community updates', '/news/'],
+const wardSections: [ResourceKind, string][] = [
+  ['projects', 'Development projects'], ['opportunities', 'Jobs and training'],
+  ['schools', 'Schools'], ['businesses', 'Local businesses'],
+  ['events', 'Events'], ['public-participation', 'Have your say'],
 ];
+
 export function Wards() {
-  return <><PageHeading title="Wards of Lugari" intro={'Choose a ward to find local projects, schools, events and services in ' + tenant.shortName + '.'}>
-    <WardPicker />
-  </PageHeading><section className="wrap section grid">{wardLinks().map(ward => {
-    const projects = catalog.list('projects', ward.slug).filter(item => item.trust !== 'Demo data').length;
-    return <article className="card" key={ward.slug}><div className="card-body">
-      <h3><Link href={ward.href}>{ward.name}</Link></h3><p className="muted">{ward.summary}</p><p className="small muted">{projects} sourced project {projects === 1 ? 'record' : 'records'} in this directory</p>
-    </div></article>;
-  })}</section></>;
+  return <>
+    <PageHeading title="Wards of Lugari" intro="Choose your ward. This device will remember it for your next visit." />
+    <div className="narrow section">
+      {wardLinks().map(ward => <WardChoice key={ward.slug} slug={ward.slug} name={ward.name} />)}
+    </div>
+  </>;
 }
 
 export function WardPage({ ward }: { ward: Ward }) {
   const items = catalog.list(undefined, ward.slug);
+  const news = catalog.list('news').filter(item => item.ward === ward.slug || !item.ward)
+    .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')).slice(0, 2);
   return <>
-    <PageHeading title={ward.name + ' Ward'} intro={ward.summary} parent={{ label: 'Wards', href: '/wards/' }}>
-      <WardPicker initial={ward.slug} button="View ward" />
-      <WardPicker initial={ward.slug} button="Save my ward" action="save" />
+    <PageHeading title={ward.name + ' Ward'} parent={{ label: 'Wards', href: '/wards/' }}>
+      <SaveWard slug={ward.slug} />
+      <Link className="quiet-button" href="/wards/"><Translate>Change ward</Translate></Link>
     </PageHeading>
-    <div className="wrap section flow">
-      <div className="metric-grid">
-        <Metric value={items.filter(item => item.kind === 'projects' && item.trust !== 'Demo data').length} label="Sourced project records" detail="Historical updates" />
-        <Metric value={items.filter(item => item.kind === 'schools').length} label="School profiles" detail="In this directory" />
-        <Metric value={items.filter(item => item.kind === 'opportunities').length} label="Opportunities" detail="Includes demo records" />
-        <Metric value={items.filter(item => item.kind === 'events').length} label="Events" detail="Includes demo records" />
+    <div className="wrap section content-grid">
+      <div className="ward-directory">
+        <LocalAnnouncements ward={ward.slug} />
+        <section>
+          <SectionHeading title="Community news" href="/news/" link="All news" />
+          {news.map(item => <Link className="ward-item" href={resourceUrl(item)} key={item.slug}>
+            <span><Translate>{item.title}</Translate></span>
+            <small><LocalDate value={item.date} /></small>
+          </Link>)}
+        </section>
+        {wardSections.map(([kind, label]) => {
+          const collection = items.filter(item => item.kind === kind);
+          if (!collection.length) return null;
+          return <section key={kind}>
+            <SectionHeading title={label} href={'/' + kind + '/?ward=' + ward.slug} />
+            {collection.slice(0, 3).map(item => <Link key={item.slug} className="ward-item" href={resourceUrl(item)}>
+              <span>{item.title}</span>
+              <small>{item.trust === 'Demo data' ? <Translate>Demo data</Translate> : <LocalDate value={item.date} />}</small>
+            </Link>)}
+          </section>;
+        })}
       </div>
-      {ward.approximatePopulation !== undefined && <section className="panel flow-tight">
-        <h2 className="text-xl">Ward geography</h2>
-        <p>Approx. {new Intl.NumberFormat('en-KE').format(ward.approximatePopulation)} residents and {ward.areaKm2} km² in the county’s 2015 profile.</p>
-        <a className="text-link" href={wardStatisticsSource}>County ward statistics · Published October 2015</a>
-      </section>}
-      <LocalAnnouncements ward={ward.slug} />
-      {wardSections.map(([kind, label, href]) => {
-        const collection = items.filter(item => item.kind === kind);
-        return <section className="section" key={kind}><SectionHeading title={label} href={href} />
-          {collection.length ? <ResourceGrid items={collection} /> : <p className="muted">No {label.toLowerCase()} in this ward directory yet. Browse the constituency directory for more records.</p>}</section>;
-      })}
-      <section className="grid two">
-        <MapPanel query={ward.name + ' Ward, ' + tenant.county} />
-        <div className="panel flow-tight"><h2>Ward services</h2><p>Ward boundaries and names are published in the <a className="underline" href={constituencySource}>constituency directory</a>.</p>
-          <div className="button-row"><Link className="text-link" href="/leadership/">Public offices</Link><Link className="text-link" href="/alerts/">Alerts</Link><Link className="text-link" href="/community/issues/">Issue statistics</Link><Link className="btn" href="/report/">Report an issue</Link></div>
-        </div>
-      </section>
+      <aside className="flow">
+        <section className="task-column">
+          <h2><Translate>Ward services</Translate></h2>
+          {[
+            ['Important notices', '/alerts/'], ['Public offices and groups', '/organizations/'],
+            ['Report a problem', '/report/'], ['Track a report', '/report/status/'],
+            ['Reported problems', '/community/issues/'], ['All services', '/services/'],
+          ].map(([title, href]) => <Link className="task-row" href={href} key={href}>
+            <Translate>{title}</Translate><ChevronRight size={20} />
+          </Link>)}
+        </section>
+        <details className="panel flow-tight">
+          <summary><Translate>About this ward</Translate></summary>
+          <p>{ward.summary}</p>
+          {ward.approximatePopulation !== undefined && <>
+            <p>Approx. {new Intl.NumberFormat('en-KE').format(ward.approximatePopulation)} residents and {ward.areaKm2} km² in the county’s 2015 profile.</p>
+            <a className="text-link" href={wardStatisticsSource}>County ward statistics</a>
+          </>}
+          <p><a className="text-link" href={constituencySource}>Constituency directory</a></p>
+          <MapPanel query={ward.name + ' Ward, ' + tenant.county} />
+        </details>
+      </aside>
     </div>
   </>;
 }

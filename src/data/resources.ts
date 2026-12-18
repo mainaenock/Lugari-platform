@@ -67,10 +67,12 @@ const events = demo('events', [
 
 export const stories: Resource[] = [
   { kind: 'news', slug: 'get-to-know-your-lugari-ward', title: 'Get to know your Lugari ward', category: 'Community', date: '2026-11-20',
+    image: photo('mbagara-road', 'The road near Mbagara Bridge in Lugari'),
     summary: 'Lugari has six wards. Use the ward directory to find local development records and take part in community conversations.',
     trust: 'Official source', source: { name: 'County Government of Kakamega', url: countySource },
     details: [{ heading: 'The six wards', text: 'Lumakanda, Lugari, Mautuma, Chekalini, Chevaywa and Lwandeti make up Lugari constituency.' }] },
   { kind: 'news', slug: 'finding-lugari-bursary-information', title: 'Where to find Lugari bursary information', category: 'Education', date: '2026-11-20',
+    image: photo('kwambu-school', 'Classrooms at Kwambu Primary School'),
     summary: 'Start with the official application form and confirm the current intake before sending any documents.',
     trust: 'Official source', source: { name: 'Lugari NG-CDF', url: officialBursary } },
   { kind: 'news', slug: 'football-tournament-launch-2022', title: 'From the archive: Lugari football tournament launch', category: 'Sports', date: '2022-12-26',

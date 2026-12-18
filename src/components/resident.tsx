@@ -51,10 +51,10 @@ export function SignIn({ registration = false, requiredRole }: { registration?: 
   }
   return <div className="flow">
     <p className="notice">These workspaces use demonstration roles and data stored in this browser. Use sample details.</p>
-    <div className="grid">{demoRoles.filter(option => !requiredRole || option.role === requiredRole).map(({ role, title, description, icon: Icon }) => <article key={role} className="panel flow-tight">
+    <div className="grid">{demoRoles.filter(option => registration ? option.role === 'resident' : !requiredRole || option.role === requiredRole).map(({ role, title, description, icon: Icon }) => <article key={role} className="panel flow-tight">
       <span className="action-icon"><Icon size={23} /></span><h2 className="text-xl">{title}</h2><p className="small muted">{description}</p><button className="btn" onClick={() => enter(role)}>Open {title.toLowerCase()}</button>
     </article>)}</div>
-    {!requiredRole && <form className="panel flow" onSubmit={process}>
+    {(!requiredRole || requiredRole === 'resident') && <form className="panel flow" onSubmit={process}>
       <h2>{registration ? 'Resident profile' : 'Resident sign-in'}</h2>
       {stage === 'start' ? <>
         <div className="button-row"><button type="button" className="chip" aria-pressed={method === 'phone'} onClick={() => setMethod('phone')}>Phone</button><button type="button" className="chip" aria-pressed={method === 'email'} onClick={() => setMethod('email')}>Email</button></div>

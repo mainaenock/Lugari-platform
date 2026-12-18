@@ -1,25 +1,53 @@
+export const primaryLinks = [
+  ['Home', '/'], ['News', '/news/'], ['My ward', '/wards/'], ['Services', '/services/'], ['Projects', '/projects/'],
+] as const;
+
+export function sectionFor(path: string) {
+  const section = path.split('/')[1];
+  if (!section) return '/';
+  if (section === 'wards') return '/wards/';
+  if (['news', 'events', 'alerts', 'announcements', 'live'].includes(section)) return '/news/';
+  if (['projects', 'data', 'reports', 'commitments'].includes(section)) return '/projects/';
+  if (['search', 'portal', 'account', 'admin', 'sign-in', 'register'].includes(section)) return undefined;
+  return '/services/';
+}
+
 export const groups = [
+  { title: 'Education', links: [
+    ['Bursary forms', '/education/'], ['Find a school', '/schools/'],
+    ['Scholarships', '/opportunities/?category=Scholarship'], ['Training', '/opportunities/?category=Training'],
+  ] },
+  { title: 'Jobs and opportunities', links: [
+    ['Find a job', '/jobs/'], ['Attachments', '/opportunities/?category=Attachment'],
+    ['Tenders', '/opportunities/?category=Tender'], ['All opportunities', '/opportunities/'],
+  ] },
+  { title: 'Farming', links: [
+    ['Market prices and training', '/agriculture/'], ['Farm supplies', '/businesses/?category=Agrovet'],
+    ['Livestock and produce', '/marketplace/'],
+  ] },
+  { title: 'Business and trade', links: [
+    ['Find a business', '/businesses/'], ['Find a skilled worker', '/talent/'], ['Marketplace', '/marketplace/'],
+  ] },
+  { title: 'Government and leadership', links: [
+    ['Local leaders', '/leadership/'], ['Public offices and groups', '/organizations/'],
+    ['Request an appointment', '/appointments/'], ['Have your say', '/public-participation/'],
+  ] },
   { title: 'Community', links: [
-    ['Wards', '/wards'], ['News & stories', '/news'], ['Events', '/events'], ['Report an issue', '/report'],
-    ['Public participation', '/public-participation'], ['Community issues', '/community/issues'],
-    ['Culture & community', '/community'], ['Sports', '/sports'], ['Lugari Live', '/live'], ['Alerts', '/alerts'],
+    ['Events', '/events/'], ['Culture and community', '/community/'], ['Sports', '/sports/'],
+    ['Lugari Live', '/live/'], ['Announcements', '/announcements/'],
   ] },
-  { title: 'Development', links: [
-    ['Projects', '/projects'], ['Project ledger', '/data/projects'], ['Commitments', '/commitments'],
-    ['Lugari in numbers', '/data'], ['State of Lugari', '/reports/state-of-lugari'],
+  { title: 'Help and reporting', links: [
+    ['Report a problem', '/report/'], ['Track a report', '/report/status/'], ['Reported problems', '/community/issues/'],
+    ['Suggest a correction', '/corrections/'], ['Phone services (USSD demo)', '/access/ussd/'], ['Contact', '/contact/'],
   ] },
-  { title: 'Opportunities', links: [
-    ['All opportunities', '/opportunities'], ['Jobs', '/jobs'], ['Bursaries & education', '/education'],
-    ['Tenders', '/opportunities/?category=Tender'], ['Training', '/opportunities/?category=Training'],
-  ] },
-  { title: 'Local economy', links: [
-    ['Businesses', '/businesses'], ['Marketplace', '/marketplace'], ['Agriculture', '/agriculture'],
-    ['Talent & skills', '/talent'], ['Advertise', '/advertise'],
-  ] },
-  { title: 'Local services', links: [
-    ['Schools', '/schools'], ['Leadership', '/leadership'], ['Organizations', '/organizations'],
-    ['Announcements', '/announcements'], ['Appointments', '/appointments'], ['USSD access', '/access/ussd'],
-  ] },
+] as const;
+
+export const newsLinks = [
+  ['Important notices', '/alerts/'], ['Announcements', '/announcements/'], ['Events', '/events/'], ['Lugari Live', '/live/'],
+] as const;
+export const projectLinks = [
+  ['Project records', '/data/projects/'], ['Promises and progress', '/commitments/'],
+  ['Lugari in numbers', '/data/'], ['Annual report', '/reports/state-of-lugari/'],
 ] as const;
 
 export const privateGroups = {

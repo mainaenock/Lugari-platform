@@ -6,6 +6,7 @@ import { newId, saveItem, useSimulation } from '@/services/local';
 import { tenant, wardName } from '@/lib/tenant';
 import { formatDate } from '@/lib/format';
 import type { WorkflowItem } from '@/lib/types';
+import { ReadAloud } from './read-aloud';
 import { BarChart, Empty, Metric } from './content';
 
 type Setup = { singular: string; bucket: string; title: string; categories: string[]; states: string[]; fields?: [key: string, label: string, kind?: string][] };
@@ -97,5 +98,5 @@ function RecordEditor({ setup, item, onSave }: { setup: Setup; item?: WorkflowIt
 export function LocalAnnouncements({ ward }: { ward?: string }) {
   const items = (useSimulation().items.announcement ?? []).filter(item => item.status === 'Published' && (!ward || !item.ward || item.ward === ward));
   if (!items.length) return null;
-  return <section className="flow"><h2>Published in this demo</h2><div className="grid">{items.map(item => <article className="panel flow-tight" key={item.id}><span className="status">Demo data</span><h3>{item.title}</h3><p className="small muted">{wardName(item.ward) || 'All wards'} · {formatDate(item.date)}</p><p>{item.body}</p></article>)}</div></section>;
+  return <section className="flow"><h2>Published in this demo</h2><div className="grid">{items.map(item => <article className="panel flow-tight" key={item.id}><span className="status">Demo data</span><h3>{item.title}</h3><p className="small muted">{wardName(item.ward) || 'All wards'} · {formatDate(item.date)}</p><p>{item.body}</p><ReadAloud paragraphs={[item.title, item.body]} /></article>)}</div></section>;
 }

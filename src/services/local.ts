@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { AuditEvent, Campaign, CaseStatus, CivicCase, ConsentRecord, Role, Subscription, WorkflowItem } from '@/lib/types';
 
 export interface Preferences {
+  largeText?: boolean;
   theme: 'light' | 'dark'; language: 'en' | 'sw'; saver: boolean; ward: string; consent?: ConsentRecord;
 }
 export interface SimulationState {

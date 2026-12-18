@@ -1,6 +1,8 @@
 import Link from '@/components/link';
 import type { ReactNode } from 'react';
-import { Radio, WifiOff } from 'lucide-react';
+import { ChevronDown, ChevronRight, Radio, WifiOff } from 'lucide-react';
+import { groups, newsLinks, projectLinks } from '@/lib/navigation';
+import { Translate } from './preferences';
 import { tenant, constituencySource, countySource } from '@/lib/tenant';
 import { directories, isDirectory, publicPages } from '@/lib/routes';
 import { catalog } from '@/services/catalog';
@@ -18,26 +20,44 @@ function panel(title: string, text: string, label?: string, href?: string) {
   return <article className="panel flow-tight" key={title}><h2 className="text-xl">{title}</h2><p className="muted">{text}</p>{href && (href.startsWith('/') ? <Link className="text-link" href={href}>{label}</Link> : <a className="text-link" href={href}>{label}</a>)}</article>;
 }
 
+function Services() {
+  return <div className="service-list">
+    {groups.map(group => <details key={group.title} name="services">
+      <summary>
+        <span><Translate>{group.title}</Translate></span>
+        <ChevronDown size={24} aria-hidden="true" />
+      </summary>
+      {group.links.map(([label, href]) => <Link href={href} key={href}>
+        <Translate>{label}</Translate><ChevronRight size={20} aria-hidden="true" />
+      </Link>)}
+    </details>)}
+  </div>;
+}
+
 function DirectoryPage({ kind }: { kind: keyof typeof directories }) {
   const page = directories[kind];
   return <><PageHeading title={page.title} intro={page.intro}>
-    {kind === 'projects' && <Link className="chip" href="/data/projects/">View project ledger</Link>}
-    {kind === 'opportunities' && <><Link className="chip" href="/jobs/">Jobs</Link><Link className="chip" href="/education/">Bursaries and education</Link><Link className="chip" href="/account/subscriptions/">Set alerts</Link></>}
-    {kind === 'public-participation' && <Link className="chip" href="/appointments/">Request an appointment</Link>}
-    {kind === 'alerts' && <Link className="chip" href="/account/subscriptions/">Subscribe to critical alerts</Link>}
+    {(kind === 'news' || kind === 'projects') && (kind === 'news' ? newsLinks : projectLinks).map(([label, href]) =>
+      <Link className="chip" key={href} href={href}><Translate>{label}</Translate></Link>
+    )}
+    {kind === 'opportunities' && <><Link className="chip" href="/jobs/"><Translate>Jobs</Translate></Link><Link className="chip" href="/education/"><Translate>Bursaries and education</Translate></Link><Link className="chip" href="/account/subscriptions/"><Translate>Set alerts</Translate></Link></>}
+    {kind === 'public-participation' && <Link className="chip" href="/appointments/"><Translate>Request an appointment</Translate></Link>}
+    {kind === 'alerts' && <Link className="chip" href="/account/subscriptions/"><Translate>Get ward alerts</Translate></Link>}
   </PageHeading><div className="wrap section flow">
-    {kind === 'alerts' && <p className="notice">No active critical notices are listed here. For urgent danger or suspected crime, contact emergency authorities directly.</p>}
+    {kind === 'alerts' && !catalog.list('alerts').some(item => item.trust !== 'Demo data' && item.status !== 'Archived') &&
+      <p className="notice"><Translate>No active notices at the moment.</Translate></p>}
+    {(kind === 'news' || kind === 'alerts') && <LocalAnnouncements />}
     {kind === 'marketplace' && <p className="notice">These are sample listings. Inspect goods and verify ownership before paying in a live transaction.</p>}
     <Browse kind={kind} />
   </div></>;
 }
 function Education() {
   return <>
-    <section className="panel flow"><div className="chip-row"><TrustBadge trust="Official source" /></div><h2>Lugari NG-CDF bursaries</h2><p>Use the official form as a reference. Confirm current application dates, eligibility and submission instructions with Lugari NG-CDF.</p>
-      <div className="button-row"><a className="btn" href={officialBursary}>View official bursary form</a><Link className="text-link" href="/account/subscriptions/">Set bursary reminders</Link></div></section>
+    <section className="panel flow"><div className="chip-row"><TrustBadge trust="Official source" /></div><h2><Translate>Lugari NG-CDF bursaries</Translate></h2><p><Translate>Use the official form as a reference. Confirm current application dates, eligibility and submission instructions with Lugari NG-CDF.</Translate></p>
+      <div className="button-row"><a className="btn" href={officialBursary}><Translate>View official bursary form</Translate></a><Link className="text-link" href="/account/subscriptions/"><Translate>Set bursary reminders</Translate></Link></div></section>
     <section className="flow-tight"><SectionHeading title="Scholarships and training" href="/opportunities/" /><ResourceGrid items={catalog.list('opportunities').filter(item => ['Scholarship', 'Training', 'Attachment'].includes(item.category))} /></section>
     <section className="flow-tight"><SectionHeading title="Find a school" href="/schools/" link="School directory" /><ResourceGrid items={catalog.list('schools').slice(0, 3)} /></section>
-    <section className="panel flow-tight"><h2>Questions about applying</h2>
+    <section className="panel flow-tight"><h2><Translate>Questions about applying</Translate></h2>
       <details><summary className="min-h-11 font-bold">When is the next bursary deadline?</summary><p>Check the official intake notice or contact the constituency office. Application windows can change.</p></details>
       <details><summary className="min-h-11 font-bold">Where do I submit documents?</summary><p>Use the process announced by the official administrator. Lugari.ke links to the form and does not collect application documents.</p></details>
     </section>
@@ -45,7 +65,7 @@ function Education() {
 }
 function Agriculture() {
   return <>
-    <section className="panel flow"><h2>Local market prices</h2><div className="data-table"><table><caption>Demo data · Illustrative prices from a sample market survey</caption>
+    <section className="panel flow"><h2><Translate>Local market prices</Translate></h2><div className="data-table"><table><caption>Demo data · Illustrative prices from a sample market survey</caption>
       <thead><tr>{['Product', 'Market', 'Price', 'Recorded', 'Source'].map(header => <th key={header} scope="col">{header}</th>)}</tr></thead>
       <tbody>{prices.map(row => <tr key={row.product}><th scope="row">{row.product}</th><td>{row.market}</td><td>{money(row.price)} / {row.unit}</td><td>{formatDate(row.date)}{row.date < '2026-11-01' && <><br/><span className="status" data-tone="warm">Example · Outdated</span></>}</td><td>Sample survey</td></tr>)}</tbody>
     </table></div></section>
@@ -88,7 +108,7 @@ function Ledger({ all = false }: { all?: boolean }) {
       </table></div>
     </section>
     {all && <div className="grid two"><BarChart name="Directory coverage" rows={(['schools', 'opportunities', 'businesses', 'events'] as const).map(kind => [directories[kind].title, total.filter(item => item.kind === kind).length])} />{panel('Community reports', 'See anonymized figures from the demonstration workflow.', 'Open community issues', '/community/issues/')}</div>}
-    <div className="button-row"><Link className="btn" href="/projects/">Browse projects</Link><Link className="quiet-button" href="/sources/">Data sources</Link><Link className="quiet-button" href={all ? '/data/projects/' : '/reports/state-of-lugari/'}>{all ? 'Project ledger' : 'Annual report'}</Link></div>
+    <div className="button-row"><Link className="btn" href="/projects/">Browse projects</Link><Link className="quiet-button" href="/sources/">Data sources</Link><Link className="quiet-button" href={all ? '/data/projects/' : '/reports/state-of-lugari/'}>{all ? 'Project records' : 'Annual report'}</Link></div>
   </>;
 }
 
@@ -126,7 +146,7 @@ function AnnualReport() {
   return <><p className="notice">2026 demonstration edition · An overview of the platform’s directory and archived sources.</p>
     <div className="grid">{[
       panel('Education', 'Explore sourced school profiles and the guide to official bursary information.', 'Bursaries and education', '/education/'),
-      panel('Development', 'View selected infrastructure records and photos with dated sources.', 'Project ledger', '/data/projects/'),
+      panel('Development', 'View selected infrastructure records and photos with dated sources.', 'Project records', '/data/projects/'),
       panel('Work and training', 'Explore model listings and how application deadlines will appear.', 'Opportunities', '/opportunities/'),
       panel('Local economy', 'Browse business and farm listings in the directory.', 'Agriculture', '/agriculture/'),
       panel('Youth and community', 'Read about community sports and public participation.', 'Sports', '/sports/'),
@@ -135,10 +155,11 @@ function AnnualReport() {
 }
 function ExtraContent({ path }: { path: string }): ReactNode {
   switch (path) {
+    case 'services': return <Services />;
     case 'search': return <SearchResults />;
     case 'jobs': return <Browse kind="opportunities" fixedCategory="Job" />;
     case 'education': return <Education />;
-    case 'report': return <><Link className="text-link" href="/report/status/">Track an existing report</Link><ReportForm /></>;
+    case 'report': return <><Link className="text-link" href="/report/status/"><Translate>Track an existing report</Translate></Link><ReportForm /></>;
     case 'report/status': return <CaseTracker />;
     case 'report/status/LUG-84721': return <CaseTracker sample />;
     case 'community/issues': return <IssueMetrics />;
@@ -148,7 +169,7 @@ function ExtraContent({ path }: { path: string }): ReactNode {
     case 'leadership/mp': return <Leadership profile />;
     case 'data': return <Ledger all />;
     case 'data/projects': return <Ledger />;
-    case 'announcements': return <><LocalAnnouncements /><ResourceGrid items={catalog.list('news').filter(item => item.trust === 'Official source')} /><Link className="text-link" href="/news/">Read all news and stories</Link></>;
+    case 'announcements': return <><LocalAnnouncements /><ResourceGrid items={catalog.list('news').filter(item => item.trust === 'Official source')} /><Link className="text-link" href="/news/"><Translate>Read all news and stories</Translate></Link></>;
     case 'agriculture': return <Agriculture />;
     case 'access/ussd': return <UssdSimulator />;
     case 'advertise': return <><div className="grid">{[panel('Directory listing', 'Help residents discover a service by name, category or ward.'), panel('Featured placement', 'Highlight an offer on the homepage or directory with a visible Sponsored label.'), panel('Opt-in messages', 'Estimate ward or interest reach for SMS and WhatsApp campaigns.') ]}</div><p className="notice"><TrustBadge trust="Sponsored" /> Paid placements use a visible disclosure. Estimates below use demo pricing and audience counts.</p><AdEstimate /></>;
@@ -173,13 +194,13 @@ function ExtraContent({ path }: { path: string }): ReactNode {
       panel('Local listings', 'Verify sellers, availability and terms directly before you make a decision or payment. The platform handles no payments.', 'Marketplace', '/marketplace/'),
       panel('Changes and corrections', 'Use the corrections form to share a source that supports a change.', 'Corrections', '/corrections/'),
     ]}</div>;
-    case 'accessibility': return <><div className="grid two">{panel('Using the site', 'Use the skip link, keyboard navigation and visible focus indicators to explore the site. The layout responds to device width and browser text settings.')}{panel('Display preferences', 'Use the header to change theme, language or enable Data Saver. Motion is reduced if your device requests it.')}</div><IntakeForm bucket="accessibility feedback" label="Report an accessibility issue" includeWard={false} /></>;
+    case 'accessibility': return <><div className="grid two">{panel('Using the site', 'Use the skip link, keyboard navigation and visible focus indicators to explore the site. The layout responds to device width and browser text settings.')}{panel('Display preferences', 'Use A+ for larger text and A− to return to standard size. Choose Kiswahili or English at the top. Read aloud uses voices available on your device.')}</div><IntakeForm bucket="accessibility feedback" label="Report an accessibility issue" includeWard={false} /></>;
     default: return null;
   }
 }
 export function PublicPage({ path }: { path: string }) {
   if (isDirectory(path)) return <DirectoryPage kind={path} />;
   const [title, intro] = publicPages[path];
-  const narrow = ['report', 'report/status', 'report/status/LUG-84721', 'privacy', 'appointments', 'corrections', 'offline'].includes(path);
+  const narrow = ['services', 'report', 'report/status', 'report/status/LUG-84721', 'privacy', 'appointments', 'corrections', 'offline'].includes(path);
   return <><PageHeading title={title} intro={intro} /><div className={(narrow ? 'narrow' : 'wrap') + ' section flow'}><ExtraContent path={path} /></div></>;
 }

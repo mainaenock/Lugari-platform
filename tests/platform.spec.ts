@@ -42,8 +42,57 @@ test('ward, theme, language and low-bandwidth settings persist', async ({ page }
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('html')).toHaveAttribute('lang', 'sw');
   await expect(page.locator('html')).toHaveAttribute('data-saver', 'on');
-  await expect(page.locator('.hero-media')).toBeHidden();
+  await expect(page.locator('main .picture')).toHaveCount(0);
   await expect(page.getByLabel('Chagua wadi yako')).toHaveValue('mautuma');
+});
+
+test('large text, services and ward shortcuts work on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/');
+  await dismissConsent(page);
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' });
+  await expect(navigation.getByRole('link')).toHaveText(['Home', 'News', 'My ward', 'Services', 'Projects']);
+  await page.getByRole('button', { name: 'Larger text' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-size', 'large');
+  await page.getByRole('button', { name: 'Switch to Kiswahili' }).click();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Habari mpya' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-size', 'large');
+  await expect(page.getByLabel('Chagua wadi yako')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tafuta', exact: true })).toHaveCSS('white-space', 'nowrap');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole('link', { name: 'Huduma', exact: true }).click();
+  await page.getByText('Elimu', { exact: true }).click();
+  await page.getByRole('link', { name: 'Tafuta shule' }).click();
+  await expect(page.getByRole('heading', { name: 'Orodha ya shule' })).toBeVisible();
+  await page.getByRole('button', { name: 'Switch to English' }).click();
+  await navigation.getByRole('link', { name: 'My ward' }).click();
+  await page.getByRole('link', { name: 'Mautuma', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Mautuma Ward' })).toBeVisible();
+  await page.getByRole('link', { name: 'View all', exact: true }).first().click();
+  await expect(page.getByRole('combobox', { name: /^Ward\b/ })).toHaveValue('Mautuma');
+  await expect(navigation.getByRole('link', { name: 'My ward' })).toHaveAttribute('href', '/wards/mautuma/');
+});
+
+test('news can be read aloud in the selected language and stopped', async ({ page }) => {
+  await page.addInitScript(() => {
+    // Simulate the speech service so CI does not need an installed voice.
+    window.speechSynthesis.speak = utterance => {
+      document.body.dataset.reading = utterance.lang + ' ' + utterance.text;
+    };
+    window.speechSynthesis.cancel = () => { delete document.body.dataset.reading; };
+  });
+  await page.goto('/news/');
+  await page.getByRole('link', { name: 'Get to know your Lugari ward' }).click();
+  await page.getByRole('button', { name: 'Read aloud' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-reading', 'en-KE Get to know your Lugari ward');
+  await page.getByRole('button', { name: 'Stop reading' }).click();
+  await expect(page.locator('body')).not.toHaveAttribute('data-reading');
+  await page.getByRole('button', { name: 'Switch to Kiswahili' }).click();
+  await page.getByRole('button', { name: 'Soma kwa sauti' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-reading', 'sw-KE Ifahamu wadi yako ya Lugari');
+  await page.getByRole('link', { name: 'Rudi Habari' }).click();
+  await expect(page.locator('body')).not.toHaveAttribute('data-reading');
 });
 
 test('project filters, empty state and opportunity save', async ({ page }) => {
@@ -146,9 +195,10 @@ test('campaign supports preview, approval and scheduling', async ({ page }) => {
 });
 
 test('mobile layouts fit the smallest requested widths', async ({ page }) => {
+  test.slow(); // Load six public pages at each of three phone widths.
   for (const width of [320, 375, 430]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const path of ['/', '/projects/', '/wards/mautuma/', '/report/']) {
+    for (const path of ['/', '/news/', '/services/', '/projects/', '/wards/mautuma/', '/report/']) {
       await page.goto(path);
       await expect(page.locator('h1')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -200,6 +250,9 @@ test('a single visit saves the public directory and search for offline browsing'
   await photo.scrollIntoViewIfNeeded();
   await expect.poll(() => photo.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 
+  await reopened.goto('/services/');
+  await reopened.getByText('Education', { exact: true }).click();
+  await expect(reopened.getByRole('link', { name: 'Bursary forms' })).toBeVisible();
   await reopened.goto('/wards/mautuma/');
   await expect(reopened.getByRole('heading', { name: 'Mautuma Ward', exact: true })).toBeVisible();
   await reopened.goto('/opportunities/?category=Tender');
