@@ -4,9 +4,9 @@
   "private": true,
   "engines": { "node": ">=22" },
   "scripts": {
-    "dev": "next dev",
+    "dev": "node --experimental-strip-types scripts/dev.mjs",
     "build": "next build && node scripts/build-offline.mjs",
-    "preview": "node scripts/preview.mjs",
+    "preview": "node --experimental-strip-types scripts/preview.mjs",
     "media:upload": "node scripts/upload-media.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

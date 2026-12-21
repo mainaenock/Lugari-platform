@@ -1,6 +1,7 @@
 import Link from '@/components/link';
 import type { ReactNode } from 'react';
 import { BriefcaseBusiness, ChevronRight, GraduationCap, HandHelping, Landmark, Radio, Sprout, Store, Users, WifiOff } from 'lucide-react';
+import { CommunityBoard } from './community';
 import { SectionLinks, SectionTabs } from './section-tabs';
 import { groups, newsLinks, projectLinks } from '@/lib/navigation';
 import { Translate } from './preferences';
@@ -186,13 +187,12 @@ function ExtraContent({ path }: { path: string }): ReactNode {
     case 'report/status': return <CaseTracker />;
     case 'report/status/LUG-84721': return <CaseTracker sample />;
     case 'community/issues': return <IssueMetrics />;
-    case 'community': return <Community />;
+    case 'community/culture': return <Community />;
     case 'sports': return <Community sports />;
     case 'leadership': return <Leadership />;
     case 'leadership/mp': return <Leadership profile />;
     case 'data': return <Ledger all />;
     case 'data/projects': return <Ledger />;
-    case 'announcements': return <><LocalAnnouncements /><ResourceGrid items={catalog.list('news').filter(item => item.trust === 'Official source')} /><Link className="text-link" href="/news/"><Translate>Read all news and stories</Translate></Link></>;
     case 'access/ussd': return <UssdSimulator />;
     case 'advertise': return <><div className="grid">{[panel('Directory listing', 'Help residents discover a service by name, category or ward.'), panel('Featured placement', 'Highlight an offer on the homepage or directory with a visible Sponsored label.'), panel('Opt-in messages', 'Estimate ward or interest reach for SMS and WhatsApp campaigns.') ]}</div><p className="notice"><TrustBadge trust="Sponsored" /> Paid placements use a visible disclosure. Estimates below use demo pricing and audience counts.</p><AdEstimate /></>;
     case 'appointments': return <><p className="notice">Appointment requests are simulated. For a real appointment, contact the office directly.</p><IntakeForm bucket="appointment" label="Request an appointment" /><Link className="text-link" href="/leadership/">Find public office information</Link></>;
@@ -221,6 +221,9 @@ function ExtraContent({ path }: { path: string }): ReactNode {
   }
 }
 export function PublicPage({ path }: { path: string }) {
+  if (path === 'community') return <CommunityBoard screen="feed" />;
+  if (path === 'community/groups') return <CommunityBoard screen="groups" />;
+  if (path === 'announcements') return <CommunityBoard screen="announcements" />;
   if (isDirectory(path)) return <DirectoryPage kind={path} />;
   const [title, intro] = publicPages[path];
   const CategoryPage = path === 'services' ? Services : path === 'education' ? Education : path === 'agriculture' ? Agriculture : null;

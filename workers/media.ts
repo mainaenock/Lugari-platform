@@ -1,3 +1,32 @@
+import { DurableObject } from 'cloudflare:workers';
+import { communityAPI, handle, initialize, staffDigest, type Command, type Query } from './board';
+
+interface Env {
+  ASSETS: Fetcher;
+  MEDIA: R2Bucket;
+  COMMUNITY: DurableObjectNamespace<Constituency>;
+  COMMUNITY_STAFF_KEY?: string;
+}
+
+export class Constituency extends DurableObject<Env> {
+  private readonly query: Query;
+  private staffKey = '';
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    this.query = <T>(statement: string, ...args: (string | number | null)[]) =>
+      ctx.storage.sql.exec(statement, ...args).toArray() as T[];
+    ctx.blockConcurrencyWhile(async () => {
+      this.staffKey = await staffDigest(env.COMMUNITY_STAFF_KEY);
+      ctx.storage.transactionSync(() => initialize(this.query));
+    });
+  }
+
+  run(command: Command) {
+    return this.ctx.storage.transactionSync(() => handle(this.query, command, this.staffKey));
+  }
+}
+
 const mediaPath = /^\/media\/[a-z0-9]+(?:-[a-z0-9]+)*\.webp$/;
 const cacheControl = 'public, max-age=86400';
 
@@ -15,6 +44,10 @@ function hasBody(object: R2Object): object is R2ObjectBody {
 export default {
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === '/api/community') {
+      const board = env.COMMUNITY.getByName('lugari');
+      return communityAPI(request, command => board.run(command));
+    }
     if (!url.pathname.startsWith('/media/')) return env.ASSETS.fetch(request);
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });

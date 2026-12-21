@@ -1,9 +1,10 @@
 'use client';
 
 import Link from '@/components/link';
-import { ArrowRight, BriefcaseBusiness, ChevronRight, GraduationCap, MessageSquareWarning, School, Sprout, Store } from 'lucide-react';
+import { ArrowRight, BriefcaseBusiness, ChevronRight, GraduationCap, MessageSquareWarning, School, Sprout, Store, Users } from 'lucide-react';
 import { SearchBar } from '@/components/layout';
 import { LocalDate, LocalImage, Translate, WardPicker } from '@/components/preferences';
+import { LatestAnnouncement } from './latest-announcement';
 import { LocalAnnouncements } from '@/components/editors';
 import { catalog, resourceUrl } from '@/services/catalog';
 import { useSimulation } from '@/services/local';
@@ -11,6 +12,7 @@ import { wardName } from '@/lib/tenant';
 import type { Resource } from '@/lib/types';
 
 const shortcuts = [
+  { label: 'Community feed', href: '/community/', icon: Users },
   { label: 'Find a job', href: '/jobs/', icon: BriefcaseBusiness },
   { label: 'Bursary forms', href: '/education/', icon: GraduationCap },
   { label: 'Find a school', href: '/schools/', icon: School },
@@ -54,6 +56,7 @@ export default function Home() {
         <h2><Translate>Important notices</Translate></h2>
         {notices.map(item => <Link className="text-link" key={item.slug} href={resourceUrl(item)}><Translate>{item.title}</Translate> <ArrowRight size={20} /></Link>)}
       </section>}
+      <LatestAnnouncement ward={ward} />
       <LocalAnnouncements ward={ward} />
       {selected && <Link className="ward-focus" href={'/wards/' + ward + '/'}>
         <strong><Translate>{selected + ' Ward'}</Translate></strong>

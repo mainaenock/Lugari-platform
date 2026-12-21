@@ -6,10 +6,14 @@
   "assets": {
     "directory": "./out",
     "binding": "ASSETS",
-    "run_worker_first": ["/media/*"],
+    "run_worker_first": ["/media/*", "/api/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   },
+  "durable_objects": {
+    "bindings": [{ "name": "COMMUNITY", "class_name": "Constituency" }]
+  },
+  "migrations": [{ "tag": "community-v1", "new_sqlite_classes": ["Constituency"] }],
   "r2_buckets": [
     { "binding": "MEDIA", "bucket_name": "lugari-media" }
   ],

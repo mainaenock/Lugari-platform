@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const port = 4180;
+// Always use an isolated, in-memory board for tests that publish messages.
+const port = 4182;
+process.env.TEST_STAFF_CODE ??= crypto.randomUUID();
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
@@ -13,9 +15,10 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'node scripts/preview.mjs',
+    command: 'node --experimental-strip-types scripts/preview.mjs',
+    env: { PORT: String(port), LUGARI_TEST_DB: 'memory', COMMUNITY_STAFF_KEY: process.env.TEST_STAFF_CODE },
     url: 'http://127.0.0.1:' + port,
     timeout: 30_000,
-    reuseExistingServer: true,
+    reuseExistingServer: false,
   },
 });

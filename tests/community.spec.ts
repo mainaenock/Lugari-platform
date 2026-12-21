@@ -1,0 +1,92 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function register(page: Page, name: string) {
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Public name').fill(name);
+  await dialog.getByLabel('Join a ward group').selectOption('mautuma');
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('button', { name: 'Create account' }).click();
+  await expect(dialog.locator('code')).toHaveText(/^[a-f0-9]{32}$/);
+  await dialog.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+}
+
+test('two residents share a discussion, like, reply and report from separate browsers', async ({ page, browser }) => {
+  test.slow();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/community/?ward=mautuma');
+  await page.getByRole('button', { name: 'New post' }).click();
+  await register(page, 'Test Neighbour');
+  await page.getByLabel('Your post').fill('Which day is market day in Mautuma?');
+  await page.getByRole('button', { name: 'Publish post' }).click();
+  const message = page.getByText('Which day is market day in Mautuma?');
+  await expect(message).toBeVisible();
+  const reader = await browser.newPage();
+  await reader.goto('/community/groups/');
+  const group = reader.locator('section').filter({ has: reader.getByRole('heading', { name: 'Mautuma' }) });
+  await group.getByRole('button', { name: 'Join group' }).click();
+  await register(reader, 'Test Reader');
+  await group.getByRole('link').click();
+  const post = reader.getByRole('article').filter({ hasText: 'Which day is market day' });
+  await post.getByRole('button', { name: 'Like' }).click();
+  await expect(post.getByRole('button', { name: 'Liked 1' })).toBeVisible();
+  await post.getByRole('button', { name: 'Reply' }).click();
+  await reader.getByLabel('Your reply').fill('I will check with a neighbour.');
+  await reader.getByRole('button', { name: 'Post reply' }).click();
+  await expect(post.getByRole('button', { name: 'Replies 1' })).toBeVisible();
+  await post.getByRole('button', { name: 'Report' }).click();
+  await reader.getByRole('button', { name: 'Send report' }).click();
+  await expect(post.getByRole('button', { name: 'Reported' })).toBeVisible();
+  await reader.close();
+  await page.reload();
+  await page.getByRole('button', { name: 'Replies 1' }).click();
+  await expect(page.getByText('I will check with a neighbour.')).toBeVisible();
+  await page.context().setOffline(true);
+  await expect(page.getByText(/Showing saved messages/).first()).toBeVisible();
+  await expect(message).toBeVisible();
+  await page.getByRole('button', { name: 'Write a draft' }).click();
+  await page.getByLabel('Your post').fill('Saved until connected');
+  await expect(page.getByText('Draft saved on this device')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Publish post' })).toBeDisabled();
+  await page.context().setOffline(false);
+  await expect(page.getByRole('button', { name: 'Publish post' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Publish post' }).click();
+  await expect(page.getByText('Saved until connected')).toBeVisible();
+});
+
+test('only staff publish read-only announcements to the selected ward', async ({ page, browser }) => {
+  test.slow();
+  await page.goto('/announcements/');
+  await expect(page.getByRole('button', { name: 'New announcement' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Private code').fill(process.env.TEST_STAFF_CODE!);
+  await dialog.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'New announcement' }).click();
+  await page.getByLabel('Send to').selectOption('chekalini');
+  await page.getByLabel('Announcement title').fill('Test meeting');
+  await page.getByRole('textbox', { name: 'Message', exact: true }).fill('Local test notice only');
+  await page.getByRole('button', { name: 'Publish announcement' }).click();
+  await expect(page.getByRole('heading', { name: 'Test meeting' })).toBeVisible();
+  const guest = await browser.newPage();
+  await guest.goto('/announcements/?ward=chekalini');
+  await expect(guest.getByText('Local test notice only')).toBeVisible();
+  await expect(guest.getByRole('button', { name: 'Reply' })).toHaveCount(0);
+  await guest.getByLabel('Filter by ward').selectOption('lugari');
+  await expect(guest.getByText('No announcements yet')).toBeVisible();
+  await guest.close();
+});
+
+test('community pages fit a narrow phone with large Kiswahili text', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/community/');
+  await page.getByRole('button', { name: 'Larger text' }).click();
+  await page.getByRole('button', { name: 'Switch to Kiswahili' }).click();
+  for (const path of ['/community/', '/community/groups/', '/announcements/']) {
+    await page.goto(path);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'sw');
+    await expect(page.getByRole('navigation', { name: 'Sehemu za jamii' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  }
+});

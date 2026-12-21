@@ -1,3 +1,4 @@
+import { localCommunity } from './community-local.mjs';
 import { createReadStream, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
@@ -11,6 +12,7 @@ function isFile(path) {
 }
 
 createServer((req, res) => {
+  if (req.url.split('?')[0] === '/api/community') return localCommunity(req, res);
   if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405).end(); return; }
   let pathname;
   try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }

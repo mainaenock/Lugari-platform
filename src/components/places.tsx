@@ -2,6 +2,7 @@ import Link from '@/components/link';
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import { MapPanel, PageHeading } from './content';
 import { LocalDate, LocalImage, SaveWard, Translate, WardChoice } from './preferences';
+import { LatestAnnouncement } from './latest-announcement';
 import { LocalAnnouncements } from './editors';
 import { SectionTabs, type Topic } from './section-tabs';
 import { catalog, resourceUrl, wardLinks } from '@/services/catalog';
@@ -48,10 +49,11 @@ function WardListing({ label, href, items }: { label: string; href: string; item
   </div>;
 }
 
-function WardServices() {
+function WardServices({ slug }: { slug: string }) {
   return <aside className="task-column">
     <h2><Translate>Ward services</Translate></h2>
     {[
+      ['Ward group', '/community/?ward=' + slug], ['Announcements', '/announcements/?ward=' + slug],
       ['Important notices', '/alerts/'], ['Public offices and groups', '/organizations/'],
       ['Report a problem', '/report/'], ['Track a report', '/report/status/'],
       ['Reported problems', '/community/issues/'], ['All services', '/services/'],
@@ -68,6 +70,10 @@ export function WardPage({ ward }: { ward: Ward }) {
   const topics: Topic[] = [{
     id: 'news', label: 'Community news', short: 'News',
     content: <>
+      <Link className="text-link" href={'/community/?ward=' + ward.slug}>
+        <Translate>Open ward group</Translate> <ArrowRight size={18} />
+      </Link>
+      <LatestAnnouncement ward={ward.slug} />
       <LocalAnnouncements ward={ward.slug} />
       <WardListing label="Community news" href="/news/" items={news} />
     </>,
@@ -98,6 +104,6 @@ export function WardPage({ ward }: { ward: Ward }) {
       <SaveWard slug={ward.slug} />
       <Link className="quiet-button" href="/wards/"><Translate>Change ward</Translate></Link>
     </PageHeading>
-    <SectionTabs name="Ward sections" topics={topics} aside={<WardServices />} />
+    <SectionTabs name="Ward sections" topics={topics} aside={<WardServices slug={ward.slug} />} />
   </>;
 }

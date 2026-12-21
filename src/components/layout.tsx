@@ -3,7 +3,7 @@
 import { useEffect, useRef, type CSSProperties, type FormEvent } from 'react';
 import Link from '@/components/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { Bell, BriefcaseBusiness, House, Landmark, MapPin, Moon, Newspaper, Search, Signal, Sun, X } from 'lucide-react';
+import { Bell, BriefcaseBusiness, House, Landmark, MapPin, Moon, Newspaper, Search, Signal, Sun, Users, X } from 'lucide-react';
 import { footerLinks, primaryLinks, sectionFor } from '@/lib/navigation';
 import { tenant } from '@/lib/tenant';
 import { translate } from '@/lib/strings';
@@ -40,7 +40,7 @@ export function SearchBar({ compact = false, onSearch, initial }: { compact?: bo
   </form>;
 }
 
-const navIcons = [House, Newspaper, MapPin, BriefcaseBusiness, Landmark];
+const navIcons = [House, Newspaper, Users, MapPin, BriefcaseBusiness, Landmark];
 
 export function Header() {
   const { preferences, recent } = useSimulation();

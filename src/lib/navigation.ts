@@ -1,12 +1,13 @@
 export const primaryLinks = [
-  ['Home', '/'], ['News', '/news/'], ['My ward', '/wards/'], ['Services', '/services/'], ['Projects', '/projects/'],
+  ['Home', '/'], ['News', '/news/'], ['Community', '/community/'], ['My ward', '/wards/'], ['Services', '/services/'], ['Projects', '/projects/'],
 ] as const;
 
 export function sectionFor(path: string) {
   const section = path.split('/')[1];
   if (!section) return '/';
+  if (section === 'announcements' || (section === 'community' && !path.startsWith('/community/issues'))) return '/community/';
   if (section === 'wards') return '/wards/';
-  if (['news', 'events', 'alerts', 'announcements', 'live'].includes(section)) return '/news/';
+  if (['news', 'events', 'alerts', 'live'].includes(section)) return '/news/';
   if (['projects', 'data', 'reports', 'commitments'].includes(section)) return '/projects/';
   if (['search', 'portal', 'account', 'admin', 'sign-in', 'register'].includes(section)) return undefined;
   return '/services/';
@@ -33,7 +34,8 @@ export const groups = [
     ['Request an appointment', '/appointments/'], ['Have your say', '/public-participation/'],
   ] },
   { id: 'community', label: 'Community', title: 'Community', links: [
-    ['Events', '/events/'], ['Culture and community', '/community/'], ['Sports', '/sports/'],
+    ['Community feed', '/community/'], ['Ward groups', '/community/groups/'], ['Development projects', '/projects/'],
+    ['Events', '/events/'], ['Culture and community', '/community/culture/'], ['Sports', '/sports/'],
     ['Lugari Live', '/live/'], ['Announcements', '/announcements/'],
   ] },
   { id: 'help', label: 'Help', title: 'Help and reporting', links: [
