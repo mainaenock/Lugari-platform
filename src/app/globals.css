@@ -657,3 +657,11 @@ caption { text-align: left; color: var(--muted); padding-bottom: .65rem; }
   .navigation .brand { min-width: 0; flex-shrink: 1; }
   .navigation .brand-logo { max-width: 100%; min-width: 0; }
 }
+
+.owner-filters { display:grid; gap:1rem; align-items:end; grid-template-columns:2fr repeat(3,minmax(0,1fr)) auto; }
+.owner-filters .field { min-width:0; }
+.owner .data-table td, .owner .data-table th { overflow-wrap:anywhere; min-width:7rem; }
+.owner p, .owner h2 { overflow-wrap:anywhere; }
+.owner #review-access { scroll-margin-top:9rem; }
+@media(max-width: 960px){.owner-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }}
+@media(max-width: 480px){.owner-filters { grid-template-columns:1fr; }}

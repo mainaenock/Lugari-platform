@@ -53,9 +53,9 @@ If Chrome is already installed, set `PLAYWRIGHT_BROWSER_CHANNEL=chrome` when run
 
 ## Account setup
 
-Register the designated owner normally. In My account → Edit profile, expand Account identifier. Verify the identity of the owner before binding that random identifier as LUGARI_ADMIN_ID in the server environment and restarting the server. For Cloudflare, set it using npx wrangler secret put LUGARI_ADMIN_ID. It is unique to that database. No one has owner privileges until configured. Remove or replace the binding to revoke owner access.
+Visit /superadmin/ directly. On the first visit enter the designated owner email, a one-time setup code and a new password of at least 12 characters. The local server generates .wrangler/local/owner-setup.txt outside the public site. For a fresh Cloudflare database, configure LUGARI_OWNER_SETUP using wrangler secret put with an independent random code at least 32 characters long. Remove that secret once setup succeeds. The database accepts setup only once. Owner sessions expire after eight hours.
 
-The owner grants team access from My account using the verified person's numerical account number. Team members can assign an existing project to a contractor's account and revoke or replace the assignment. Contractors publish progress from My account. Team members review listing requests there. Approved employer listings appear under Jobs and approved business listings under Businesses.
+Public profiles cannot become the owner. Members request MP or Project access under My account. The owner verifies identity independently and approves or declines requests in the dashboard. Setting User removes all privileged access. MP can publish notices, moderate posts and review ads. Only approved Project accounts can update their assigned projects. Existing team and project grants require fresh review on migration.
 
 Phone numbers use +254 format. The accounts table holds the selected ward and a separate SMS opt-in. Phone ownership verification, password recovery, USSD and message delivery are not connected. Verify numbers and reconfirm consent before sending. Local casework, campaign previews and saved items remain browser-specific and are shared on the same device. Use a separate browser profile on shared devices.
 

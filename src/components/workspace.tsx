@@ -47,7 +47,7 @@ export function Workspace({ area, section }: { area: Area; section: string }) {
       </div>
     </aside>
     <div className="flow">{(area==='account' && !section || area==='admin' && ['dashboard','ads'].includes(section)) && <AccountTools account={account}/>}
-      {area==='account' && ['settings','subscriptions','my-ward'].includes(section) && <Profile account={account}/>}
+      {!account.admin && area==='account' && ['settings','subscriptions','my-ward'].includes(section) && <Profile account={account}/>}
       {area === 'account' ? <ResidentView section={section} /> :
       area==='portal' && ['projects','team'].includes(section) ? <AccountTools account={account}/> :
       area === 'portal' ? <InstitutionView section={section} /> :

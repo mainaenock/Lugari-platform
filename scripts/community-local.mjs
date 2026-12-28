@@ -1,26 +1,32 @@
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { communityAPI, handle, initialize } from '../workers/board.ts';
 
 mkdirSync('.wrangler/local', { recursive: true });
 const db = new DatabaseSync(process.env.LUGARI_TEST_DB === 'memory' ? ':memory:' : '.wrangler/local/community.sqlite');
 const query = (statement, ...args) => db.prepare(statement).all(...args);
-initialize(query);
+db.exec('BEGIN IMMEDIATE');
+try {
+  initialize(query);
+  db.exec('COMMIT');
+} catch(error) {
+  db.exec('ROLLBACK');
+  throw error;
+}
 
-// The isolated Playwright server has its own owner fixture, never the persistent database.
+const setupPath = '.wrangler/local/owner-setup.txt';
+let setupCode = process.env.LUGARI_OWNER_SETUP || '';
 if (process.env.LUGARI_TEST_DB === 'memory' && process.env.TEST_STAFF_CODE) {
   const { hash } = await import('bcryptjs');
-  const id = crypto.randomUUID();
-  process.env.LUGARI_ADMIN_ID = id;
-  query("INSERT INTO residents(name,key) VALUES('Test owner',?)",id);
-  query("INSERT INTO accounts(resident,phone,password_hash,ward,kind) VALUES(2,'+254711000000',?,'lugari','resident')",
-    await hash(process.env.TEST_STAFF_CODE,11));
+  query('INSERT INTO owner VALUES(1,?)',await hash(process.env.TEST_STAFF_CODE,11));
+} else if (!setupCode && !query('SELECT id FROM owner').length && process.env.LUGARI_TEST_DB !== 'memory') {
+  if (!existsSync(setupPath)) writeFileSync(setupPath,crypto.randomUUID(),{flag:'wx',mode:0o600});
+  setupCode=readFileSync(setupPath,'utf8').trim();
 }
 
 export async function localCommunity(req, res) {
   try {
-    const key = process.env.LUGARI_ADMIN_ID || '';
     const request = new Request('http://' + req.headers.host + req.url, {
       method: req.method, headers: { ...req.headers, 'CF-Connecting-IP': req.socket.remoteAddress },
       ...(req.method === 'POST' ? { body: Readable.toWeb(req), duplex: 'half' } : {}),
@@ -28,7 +34,7 @@ export async function localCommunity(req, res) {
     const response = await communityAPI(request, command => {
       db.exec('BEGIN IMMEDIATE');
       try {
-        const result = handle(query, command, key);
+        const result = handle(query, command, setupCode);
         db.exec('COMMIT');
         return result;
       } catch (error) {

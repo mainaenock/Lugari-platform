@@ -15,7 +15,7 @@ const assets = [];
 const photos = [];
 const pages = {};
 const version = createHash('sha256').update(template);
-const privatePath = /^\/(?:account|admin|portal|sign-in|register|report\/status|404|_not-found)\//;
+const privatePath = /^\/(?:account|admin|superadmin|portal|sign-in|register|report\/status|404|_not-found)\//;
 
 for (const path of files) {
   if (privatePath.test(path)) continue;

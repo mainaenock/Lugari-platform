@@ -10,9 +10,9 @@ import { projects } from '@/data/projects';
 
 type Ad = {id:number; title:string; body:string; ward:string; category:string; status:string; resident:number};
 type Account = {
-  id:number; setupId:string; name:string; kind:string | null; ward:string; email:string | null; sms:number;
+  id:number; name:string; kind:string | null; ward:string; email:string | null; sms:number;
   admin:number; staff:number; assigned:string[]; ads:Ad[];
-  assignments:{project:string;resident:number}[]; pending:Ad[]; team:{resident:number}[];
+  pending:Ad[]; request?:{role:string; project:string}; decision?:{event:string};
   totals:{ward:string;total:number;opted:number}[];
 };
 const kinds = [['resident','Resident'],['business','Business owner'],['employer','Employer']];
@@ -132,7 +132,6 @@ export function Profile({account:a}:{account:Account}) {
     </details>
     <label className="check"><input type="checkbox" name="sms" defaultChecked={!!a.sms}/>{t('Send me ward updates by SMS when the service launches.')}</label>
     {error && <p role="alert">{error}</p>}
-    {!!a.kind && <details><summary>Account identifier</summary><p className="small break-words">{a.setupId}</p></details>}
     <button className="btn">{t(a.kind?'Save changes':'Continue')}</button>
   </form>;
 }
@@ -155,12 +154,12 @@ export function AccountTools({account:a}:{account:Account}) {
     const f=fields(event);
     void run({...f,action,id:Number(f.id||0),percent:Number(f.percent||0),grant:1},event.currentTarget);
   }
-  const accountNumber=<label className="field">Account number<input type="number" min="2" name="id" required /></label>;
+  const [requestedRole,setRequestedRole]=useState('Project');
   return <>
     <section className="panel flow-tight">
       <div className="split"><h2>{a.name}</h2><span className="status">Account #{a.id}</span></div>
-      <p>{kinds.find(([k])=>k===a.kind)?.[1]} · {wardName(a.ward)} · {a.sms?'Ward SMS enabled':'Ward SMS off'}</p>
-      <div className="button-row"><Link className="text-link" href="/account/settings/">Edit profile</Link>
+      {!a.admin && <p>{kinds.find(([k])=>k===a.kind)?.[1]} · {wardName(a.ward)} · {a.sms?'Ward SMS enabled':'Ward SMS off'}</p>}
+      <div className="button-row">{!a.admin && <Link className="text-link" href="/account/settings/">Edit profile</Link>}
         {!!a.staff && <Link className="text-link" href="/portal/dashboard/">Team workspace</Link>}
         {!!a.admin && <Link className="text-link" href="/admin/dashboard/">Administration</Link>}
       </div>
@@ -174,20 +173,23 @@ export function AccountTools({account:a}:{account:Account}) {
       <p className="small muted">Your public name and update will appear on the project page immediately.</p>
       <div className="button-row"><button className="btn" disabled={busy}>Publish progress</button><Link className="text-link" href={'/projects/'+slug+'/'}>View public page</Link></div>
     </form>)}
-    {!!a.admin && <section className="panel flow"><h2>Constituency team</h2>
-      <p>Verify the person and their account number first. Team members can assign projects, review ads, moderate posts and publish notices.</p>
-      <form className="flow-tight" onSubmit={e=>submit(e,'team')}>{accountNumber}<button disabled={busy} className="btn">Grant team access</button></form>
-      {a.team.map(({resident})=><div className="split" key={resident}>Account #{resident}<button disabled={busy} className="quiet-button" onClick={()=>run({action:'team',id:resident,grant:0})}>Remove team access</button></div>)}
+    {!a.admin && <section className="panel flow-tight">
+      <h2>Special access</h2>
+      <p>{a.staff?'MP':a.assigned.length?'Project':'User'}</p>
+      {a.request ? <p className="notice">Awaiting verification · {a.request.role} {title(a.request.project)}</p> : <>
+        {a.decision?.event==='Request declined' && <p>Your previous request was declined.</p>}
+        <details><summary>Request MP or Project access</summary>
+          <form className="flow" onSubmit={e=>submit(e,'request-access')}>
+            <label className="field">Requested role<select name="role" value={requestedRole} onChange={e=>setRequestedRole(e.target.value)}><option>Project</option><option>MP</option></select></label>
+            {requestedRole==='Project' && <label className="field">Project<select required name="project"><option value="">Choose a project</option>{projects.map(p=><option key={p.slug} value={p.slug}>{p.title}</option>)}</select></label>}
+            <label className="field">Full name and responsibility<textarea required maxLength={400} name="note"/></label>
+            <p className="small muted">The site owner will check your identity before granting access. Do not include passwords or ID numbers.</p>
+            <button className="btn" disabled={busy}>Request verification</button>
+          </form>
+        </details>
+      </>}
     </section>}
     {!!a.staff && <>
-      <section className="panel flow"><h2>Project assignments</h2>
-        <p>Ask the contractor to create an account and share their account number. Assigning a new person replaces the current project manager.</p>
-        <form className="flow" onSubmit={e=>submit(e,'assign')}>
-          <label className="field">Project<select name="project" required><option value="">Choose a project</option>{projects.map(p=><option key={p.slug} value={p.slug}>{p.title}</option>)}</select></label>
-          {accountNumber}<button disabled={busy} className="btn">Assign project</button>
-        </form>
-        {a.assignments.map(({project,resident})=><div className="split" key={project}>{title(project)} · #{resident}<button disabled={busy} className="quiet-button" onClick={()=>run({action:'assign',project,revoke:1})}>Revoke access</button></div>)}
-      </section>
       <section className="panel flow"><h2>Ward contacts</h2><p className="small muted">Registration and SMS preferences only. Numbers have not been verified. Messaging is not active.</p>
         {tenant.wards.map(w=>{const row=a.totals.find(r=>r.ward===w.slug);return <p key={w.slug}>{w.name} · {row?.total||0} accounts · {row?.opted||0} opted in</p>;})}
       </section>
@@ -197,7 +199,7 @@ export function AccountTools({account:a}:{account:Account}) {
         </article>)}
       </section>
     </>}
-    {a.kind!=='resident' && <form className="panel flow" onSubmit={e=>submit(e,'advertise')}>
+    {!a.admin && a.kind!=='resident' && <form className="panel flow" onSubmit={e=>submit(e,'advertise')}>
       <h2>{a.kind==='business'?'Advertise a business':'Post a job'}</h2>
       <label className="field">Listing title<input name="title" required maxLength={100}/></label>
       <label className="field">Ward<select name="ward" defaultValue={a.ward}><WardOptions/></select></label>

@@ -5,25 +5,25 @@ interface Env {
   ASSETS: Fetcher;
   MEDIA: R2Bucket;
   COMMUNITY: DurableObjectNamespace<Constituency>;
-  LUGARI_ADMIN_ID?: string;
+  LUGARI_OWNER_SETUP?: string;
 }
 
 export class Constituency extends DurableObject<Env> {
   private readonly query: Query;
-  private adminKey = '';
+  private setupCode = '';
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.query = <T>(statement: string, ...args: (string | number | null)[]) =>
       ctx.storage.sql.exec(statement, ...args).toArray() as T[];
     ctx.blockConcurrencyWhile(async () => {
-      this.adminKey = env.LUGARI_ADMIN_ID || '';
+      this.setupCode = env.LUGARI_OWNER_SETUP || '';
       ctx.storage.transactionSync(() => initialize(this.query));
     });
   }
 
   run(command: Command) {
-    return this.ctx.storage.transactionSync(() => handle(this.query, command, this.adminKey));
+    return this.ctx.storage.transactionSync(() => handle(this.query, command, this.setupCode));
   }
 }
 

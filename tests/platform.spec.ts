@@ -8,7 +8,7 @@ async function enterRole(page: Page, role: 'resident' | 'institution' | 'platfor
   const response = await page.request.post('/api/community', {
     headers:{origin:new URL(page.url()).origin},
     data:role==='resident' ? {action:'register',phone:'0711000001',password:'test-only-password',ward:'lugari'} :
-      {action:'login',phone:'0711000000',password:process.env.TEST_STAFF_CODE},
+      {action:'owner-login',email:'mainanock10@gmail.com',password:process.env.TEST_STAFF_CODE},
   });
   expect(response.ok()).toBeTruthy();
   if(role==='resident') await page.request.post('/api/community',{headers:{origin:new URL(page.url()).origin},data:{action:'profile',kind:'resident',sms:0,ward:'lugari'}});
@@ -203,7 +203,8 @@ test('issue submission flows through institution and public status', async ({ pa
 
 test('communication consent and admin decisions remain available after reload', async ({ page }) => {
   await page.goto('/');
-  await enterRole(page,'platform admin');
+  await page.request.post('/api/community',{headers:{origin:new URL(page.url()).origin},data:{action:'register',phone:'0711000008',ward:'lugari',password:'test-only-password'}});
+  await page.request.post('/api/community',{headers:{origin:new URL(page.url()).origin},data:{action:'profile',kind:'resident',sms:0,ward:'lugari'}});
   await page.goto('/account/subscriptions/');
   await dismissConsent(page);
   await page.getByLabel(/Send me ward updates/).check();
