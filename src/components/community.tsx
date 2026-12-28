@@ -56,6 +56,7 @@ function Board({ screen, ward }: { screen: Screen; ward: string }) {
     try {
       await send(fields);
       if (fields.action === 'logout') {
+        window.dispatchEvent(new Event('account-change'));
         setWriting(false);
         setReviewing(false);
       }

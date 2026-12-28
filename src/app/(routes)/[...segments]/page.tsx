@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import Link from '@/components/link';
 import { enabledPath, tenant } from '@/lib/tenant';
 import { directories, isDirectory, publicPages } from '@/lib/routes';
 import { socialPreview } from '@/lib/social-preview';
@@ -58,7 +57,7 @@ function findPage(segments: string[]) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = findPage((await params).segments);
   if (!page) return { title: 'Page unavailable', robots: { index: false } };
-  const description = page.intro ?? 'Demonstration workspace for Lugari Digital Infrastructure.';
+  const description = page.intro ?? 'Account workspace for Lugari Digital Infrastructure.';
   const item = page.type === 'record' ? page.item : undefined;
   return {
     title: page.title, description, alternates: { canonical: page.canonical }, robots: { index: page.index, follow: true },
@@ -71,9 +70,7 @@ export default async function Page({ params }: Props) {
   if (!page) notFound();
   if (page.type === 'workspace') {
     if (segments.length === 1 && page.area !== 'account') redirect('/' + page.area + '/dashboard/');
-    return <><PageHeading title={page.title} intro={page.area === 'portal' ? 'Institution workspace · Demonstration mode' : page.area === 'admin' ? 'Platform administration · Demonstration mode' : 'Manage your ward, preferences and demo activity.'}>
-      {page.area !== 'account' && <Link className="chip" href="/sign-in/">Switch demo role</Link>}
-    </PageHeading><div className="wrap section"><Workspace area={page.area} section={page.section} /></div></>;
+    return <><PageHeading title={page.title} intro={page.area==='account' ? 'Manage your account and ward.' : 'Restricted workspace'} /><div className="wrap section"><Workspace area={page.area} section={page.section} /></div></>;
   }
   if (page.type === 'ward') return <><StructuredBreadcrumb path={page.canonical} title={page.title} parent={{ label: 'Wards', href: '/wards/' }} /><WardPage ward={page.ward} /></>;
   if (page.type === 'record') return <><StructuredBreadcrumb path={page.canonical} title={page.title} parent={{ label: directories[page.item.kind].title, href: '/' + page.item.kind + '/' }} item={page.item} /><ResourceDetail item={page.item} /></>;

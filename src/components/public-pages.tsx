@@ -13,7 +13,8 @@ import { money } from '@/lib/format';
 import { AdInquiry, CorrectionIntake, IssueMetrics, UssdSimulator } from '@/components/utilities';
 import { CaseTracker, IntakeForm, ReportForm } from '@/components/engagement';
 import { LocalAnnouncements } from './editors';
-import { PrivacyCenter, SignIn } from '@/components/resident';
+import { SignIn, Listings } from './accounts';
+import { PrivacyCenter } from '@/components/resident';
 import { Browse, SearchResults } from '@/components/browse';
 import { BarChart, Metric, PageHeading, ResourceGrid, SectionHeading, TrustBadge } from '@/components/content';
 
@@ -67,7 +68,7 @@ function DirectoryPage({ kind }: { kind: keyof typeof directories }) {
       <p className="notice"><Translate>No active notices at the moment.</Translate></p>}
     {(kind === 'news' || kind === 'alerts') && <LocalAnnouncements />}
     {kind === 'marketplace' && <p className="notice">Inspect goods and verify ownership before paying in a live transaction.</p>}
-    <Browse kind={kind} />
+    {kind==='businesses' ? <Listings category="businesses"/> : <Browse kind={kind} />}
   </div></>;
 }
 function Education() {
@@ -178,7 +179,7 @@ function AnnualReport() {
 function ExtraContent({ path }: { path: string }): ReactNode {
   switch (path) {
     case 'search': return <SearchResults />;
-    case 'jobs': return <Browse kind="opportunities" fixedCategory="Job" />;
+    case 'jobs': return <Listings category="jobs"/>;
     case 'report': return <><Link className="text-link" href="/report/status/"><Translate>Track an existing report</Translate></Link><ReportForm /></>;
     case 'report/status': return <CaseTracker />;
     case 'community/issues': return <IssueMetrics />;
@@ -189,7 +190,7 @@ function ExtraContent({ path }: { path: string }): ReactNode {
     case 'data': return <Ledger all />;
     case 'data/projects': return <Ledger />;
     case 'access/ussd': return <UssdSimulator />;
-    case 'advertise': return <><div className="grid">{[panel('Directory listing', 'Help residents discover a service by name, category or ward.'), panel('Featured placement', 'Highlight an offer on the homepage or directory with a visible Sponsored label.'), panel('Opt-in messages', 'Ask about targeting by ward or interest for SMS and WhatsApp campaigns.') ]}</div><p className="notice"><TrustBadge trust="Sponsored" /> Paid placements use a visible disclosure. Ask about availability and pricing before booking.</p><AdInquiry /></>;
+    case 'advertise': return <><div className="grid">{[panel('Directory listing', 'Help residents discover a service by name, category or ward.'), panel('Featured placement', 'Highlight an offer on the homepage or directory with a visible Sponsored label.'), panel('Opt-in messages', 'Ask about targeting by ward or interest for SMS and WhatsApp campaigns.') ]}</div><p className="notice"><TrustBadge trust="Sponsored" /> Paid placements use a visible disclosure. Ask about availability and pricing before booking.</p><Link className="btn" href="/account/">Manage listings</Link><AdInquiry /></>;
     case 'appointments': return <><p className="notice">Appointment requests are simulated. For a real appointment, contact the office directly.</p><IntakeForm bucket="appointment" label="Request an appointment" /><Link className="text-link" href="/leadership/">Find public office information</Link></>;
     case 'corrections': return <><div className="panel flow-tight"><h2>Public correction log</h2><p className="muted">No published corrections are recorded in this directory.</p></div><CorrectionIntake /></>;
     case 'sources': return <DataSources />;
@@ -203,7 +204,7 @@ function ExtraContent({ path }: { path: string }): ReactNode {
     case 'about': return <div className="grid">{[
       panel('For residents', 'Look up schools, projects and events in your ward.', 'Find your ward', '/wards/'),
       panel('For businesses', 'Look up suppliers and local services by ward.', 'Browse businesses', '/businesses/'),
-      panel('For institutions', 'Try handling resident reports and publishing ward notices in the demo.', 'Demo workspaces', '/sign-in/'),
+      panel('Your account', 'Sign in to manage your profile, listings and assigned projects.', 'My account', '/account/'),
     ]}</div>;
     case 'terms': return <div className="grid two">{[
       panel('Responsibility for public information', 'Use the dated source links to confirm official deadlines, eligibility and decisions.', 'Data sources', '/sources/'),

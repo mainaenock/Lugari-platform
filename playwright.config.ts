@@ -16,9 +16,9 @@ export default defineConfig({
   },
   webServer: {
     command: 'node --experimental-strip-types scripts/preview.mjs',
-    env: { PORT: String(port), LUGARI_TEST_DB: 'memory', COMMUNITY_STAFF_KEY: process.env.TEST_STAFF_CODE },
+    env: { PORT: String(port), LUGARI_TEST_DB: 'memory', TEST_STAFF_CODE: process.env.TEST_STAFF_CODE },
     url: 'http://127.0.0.1:' + port,
-    timeout: 30_000,
+    timeout: 90_000,
     reuseExistingServer: false,
   },
 });

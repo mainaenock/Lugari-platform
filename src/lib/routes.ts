@@ -49,6 +49,6 @@ export const publicPages: Record<string, [string, string]> = {
   about: ['About Lugari.ke', 'Lugari.ke is an independent directory of local services and public projects.'],
   accessibility: ['Accessibility', 'Learn about the platform’s accessibility features and share any barriers you encounter.'],
   offline: ['You’re offline', 'Reconnect and try again. Your local preferences and demo activity remain in this browser.'],
-  'sign-in': ['Sign in', 'Choose a demo workspace.'],
-  register: ['Create a resident profile', 'Set up a demonstration profile and choose a ward.'],
+  'sign-in': ['Sign in', 'Use your phone number and password.'],
+  register: ['Create account', 'Enter your phone number and choose your ward.'],
 };

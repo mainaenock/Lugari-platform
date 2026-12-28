@@ -24,7 +24,7 @@ The preview serves `out/` on `http://127.0.0.1:4180/`.
 
 Open [/community/](http://127.0.0.1:4180/community/) in the production preview. The feed, six public ward groups and announcements use a shared board. Open another browser profile to see what a visitor can read. Refresh the feed for new posts.
 
-1. Select **New post**. Enter a public name, choose a ward and accept the rules. Save the private code shown once. This code gives access to the account on another device. There is no phone verification or recovery service in this release.
+1. Sign up with a Kenyan mobile number, ward and password. Email is optional. Existing users can enter their old community code once during registration to link their posts. Choose a public account type and optionally enable future ward SMS. No SMS is sent.
 2. Go to **Ward groups** to join or leave other groups. Anyone can read a group. Membership is required to post or reply there. Names are self-selected. Only a staff account has the staff badge.
 3. Use **Report** on a post or reply. Staff can review reports, dismiss them or remove a message and its replies.
 4. **Announcements** accepts staff posts for all Lugari or one ward. The latest matching announcement appears on the home and ward pages. Readers can listen to it using a device voice.
@@ -32,9 +32,9 @@ Open [/community/](http://127.0.0.1:4180/community/) in the production preview. 
 ### Operating the board
 
 - The Worker routes `/api/community` to a SQLite-backed Durable Object per constituency. The binding and first migration are in `wrangler.jsonc`. Deploy the Worker and assets together. Serving the static files alone leaves the board disconnected.
-- Set **COMMUNITY_STAFF_KEY** as a private Worker secret before public launch. Generate a random value of at least 32 characters in a password manager. Use **Community → Sign in** with that code. The same key grants publishing and moderation rights. Keep it with the designated operator, rotate it if exposed, and never prefix it with `NEXT_PUBLIC_`. Without a key there is no staff login. The demo roles and sample verification code cannot authorize board changes.
+- Use individual accounts for team members. See account setup below.
 - For local development and preview, set the same variable in the server process environment, using a separate test value. Both Node servers store records under `.wrangler/local/community.sqlite`. Local Wrangler emulation uses separate storage and supports an ignored `.dev.vars` file. The browser suite uses an isolated temporary board.
-- Sessions expire after 30 days for residents and 8 hours for staff. Sign out on shared devices. Drafts and recently viewed public messages are stored in that browser, including after sign-out. Clearing site data removes those copies. Reports and sign-in codes are excluded from the offline message cache.
+- Sessions expire after 30 days. Sign out on shared devices. Drafts and recently viewed public messages are stored in that browser, including after sign-out. Clearing site data removes those copies. Reports and sign-in codes are excluded from the offline message cache.
 - Offline messages reflect the last successful refresh of a view. Reconnect before publishing. There is no background submission. Check for an existing message before retrying after an interrupted connection.
 - Review moderation coverage, public posting rules and retention before launch. Staff review happens after publication. Text only, with no private chats or user-created groups in this release.
 
@@ -51,14 +51,13 @@ npm test
 
 If Chrome is already installed, set `PLAYWRIGHT_BROWSER_CHANNEL=chrome` when running `npm test`. On Windows PowerShell, use `$env:PLAYWRIGHT_BROWSER_CHANNEL = 'chrome'`.
 
-## Try the demo workspaces
+## Account setup
 
-From **Staff login** in the footer, open the resident, institution, or platform admin demo. The phone and email flows use sample verification code `123456`. Reports, subscriptions, saved items, publishing, moderation and campaigns persist in the same browser. Avoid using real personal or case information.
+Register the designated owner normally. In My account → Edit profile, expand Account identifier. Verify the identity of the owner before binding that random identifier as LUGARI_ADMIN_ID in the server environment and restarting the server. For Cloudflare, set it using npx wrangler secret put LUGARI_ADMIN_ID. It is unique to that database. No one has owner privileges until configured. Remove or replace the binding to revoke owner access.
 
-1. Choose Mautuma and open Lukusi Electricity Project for historical photos and attribution. Open Mautuma Market Drainage for the sample budget and progress treatment.
-2. Submit a demo issue and keep its reference. In **Institution demo → Cases**, assign the case and write a public response. Open the public tracker to see the updated timeline.
-3. Publish a draft announcement for Mautuma and view it on the Mautuma ward page. Create a campaign with SMS and WhatsApp previews, then approve it in **Platform admin demo → Advertising**. Return to the institution workspace to schedule the demo campaign.
-4. View the weekly brief and inspect the administrator’s audit log.
+The owner grants team access from My account using the verified person's numerical account number. Team members can assign an existing project to a contractor's account and revoke or replace the assignment. Contractors publish progress from My account. Team members review listing requests there. Approved employer listings appear under Jobs and approved business listings under Businesses.
+
+Phone numbers use +254 format. The accounts table holds the selected ward and a separate SMS opt-in. Phone ownership verification, password recovery, USSD and message delivery are not connected. Verify numbers and reconfirm consent before sending. Local casework, campaign previews and saved items remain browser-specific and are shared on the same device. Use a separate browser profile on shared devices.
 
 ## Deployment
 

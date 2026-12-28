@@ -1,44 +1,55 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from '@/components/link';
 import { ChevronDown, ShieldCheck } from 'lucide-react';
 import { privateGroups } from '@/lib/navigation';
 import { tenant } from '@/lib/tenant';
-import type { Role } from '@/lib/types';
+
 import { catalog } from '@/services/catalog';
-import { updateLocal, useSimulation } from '@/services/local';
+import { useSimulation, updateLocal } from '@/services/local';
 import { AdminView } from './admin';
 import { BarChart, Metric, ResourceGrid } from './content';
 import { CampaignDesk } from './campaigns';
 import { CaseDesk } from './case-desk';
 import { configs, RecordDesk } from './editors';
-import { ResidentView, SignIn } from './resident';
+import { ResidentView } from './resident';
 
-const roles: Record<Area, Role> = { account: 'resident', portal: 'institution', admin: 'admin' };
+import { AccountTools, Profile, SignIn, SignOut, useAccount } from './accounts';
 export type Area = keyof typeof privateGroups;
 const titles: Record<Area, string> = { account: 'Resident workspace', portal: 'Institution workspace', admin: 'Platform administration' };
 
 export function Workspace({ area, section }: { area: Area; section: string }) {
-  const { role } = useSimulation();
+  const {account,failed} = useAccount();
   const [show, setShow] = useState(false);
-  if (role !== roles[area]) {
-    if (area === 'account' && ['privacy', 'subscriptions'].includes(section)) return <ResidentView section={section} />;
-    return <SignIn requiredRole={roles[area]} />;
-  }
+  // Only the older device-local case and campaign tools use this display role.
+  useEffect(()=>{
+    if (!account) return;
+    const role = area==='portal' && account.staff ? 'institution' : area==='admin' && account.admin ? 'admin' : 'resident';
+    updateLocal(state=>({...state,role}));
+  },[account,area]);
+  if (account===undefined) return <p role="status">Checking account…</p>;
+  if (!account) return failed ? <p>Connect to the internet to access your account.</p> : <SignIn/>;
+  if (!account.kind) return <div className="account-form flow"><Profile account={account}/><SignOut/></div>;
+  if ((area==='admin' && !account.admin) || (area==='portal' && !account.staff))
+    return <p className="notice">This workspace requires special access. <Link href="/account/">My account</Link></p>;
   const label = titles[area];
   return <div className="workspace">
     <aside>
       <div className="panel flow-tight">
-        <p className="eyebrow"><ShieldCheck size={15} />Demo workspace</p>
+        <p className="eyebrow"><ShieldCheck size={15} />Account #{account.id}</p>
         <button type="button" className="plain text-link workspace-menu-toggle" aria-expanded={show} onClick={() => setShow(!show)}>{label}<ChevronDown size={15} /></button>
         <nav className={show ? 'workspace-menu is-open' : 'workspace-menu'} aria-label={label}>
           {privateGroups[area].map(([title, slug]) => <Link href={'/' + area + '/' + (slug ? slug + '/' : '')} key={title} aria-current={section === slug ? 'page' : undefined}>{title}</Link>)}
         </nav>
-        <Link className="text-link small" href="/sign-in/" onClick={() => updateLocal(state => ({ ...state, role: undefined, name: undefined }))}>Switch demo role</Link>
+        {area!=='account' && <Link href="/account/">My account</Link>}
+        <SignOut/>
       </div>
     </aside>
-    <div className="flow">{area === 'account' ? <ResidentView section={section} /> :
+    <div className="flow">{(area==='account' && !section || area==='admin' && ['dashboard','ads'].includes(section)) && <AccountTools account={account}/>}
+      {area==='account' && ['settings','subscriptions','my-ward'].includes(section) && <Profile account={account}/>}
+      {area === 'account' ? <ResidentView section={section} /> :
+      area==='portal' && ['projects','team'].includes(section) ? <AccountTools account={account}/> :
       area === 'portal' ? <InstitutionView section={section} /> :
       section === 'media' ? <RecordDesk section="media" /> : <AdminView section={section} />}</div>
   </div>;

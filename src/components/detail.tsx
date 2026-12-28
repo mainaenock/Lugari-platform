@@ -1,3 +1,4 @@
+import { Progress } from './accounts';
 import Link from '@/components/link';
 import { CalendarDays, MapPin } from 'lucide-react';
 import { formatDate, money } from '@/lib/format';
@@ -25,7 +26,7 @@ export function ResourceDetail({ item }: { item: Resource }) {
         <ReadAloud paragraphs={[item.title, item.summary, ...(item.details ?? []).flatMap(detail => [detail.heading, detail.text])]} />
       </>}
       <TrustBadge trust={item.trust} />
-      {item.status && <span className="status" data-tone="warm"><Translate>{item.status}</Translate></span>}
+      {item.status && <span className="status" data-tone="warm">{project && 'Source status · '}<Translate>{item.status}</Translate></span>}
       {place && <span className="rsrc-meta"><MapPin size={15} />{place}</span>}
     </PageHeading>
     <div className="wrap section flow">
@@ -36,9 +37,7 @@ export function ResourceDetail({ item }: { item: Resource }) {
             <figcaption className="small muted">{cover.alt}. {cover.caption}</figcaption>
           </figure>}
           {project && <section className="panel flow"><h2><Translate>Project progress</Translate></h2>
-            <p>{project.progress !== undefined ? <><strong>{project.progress}%</strong> recorded progress</> : 'Percentage progress is unavailable.'}</p>
-            {project.progress !== undefined && <progress className="w-full" value={project.progress} max={100} aria-label="Project progress" />}
-            <p className="muted">{project.trust === 'Demo data' ? 'Sample figures for the frontend demonstration.' : 'The status shown reflects the dated source. Recent progress may differ.'}</p>
+            <Progress key={project.slug} slug={project.slug} original={project.progress}/>
             <dl className="grid two small">
               <div><dt className="muted">Reference</dt><dd>{project.slug}</dd></div>
               <div><dt className="muted">Implementing institution</dt><dd>{project.organization || 'Unavailable'}</dd></div>

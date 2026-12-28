@@ -645,3 +645,15 @@ caption { text-align: left; color: var(--muted); padding-bottom: .65rem; }
   .message-actions button > svg:last-child:not(:first-child), .message-actions button svg.lucide-chevron-down { display: none; }
   .community .topic-list > a { font-size: .82rem; }
 }
+
+.account-form { width: min(100%, 32rem); margin-inline: auto; }
+.credentials .btn { width: 100%; }
+.credentials summary, .account-form summary { cursor: pointer; color: var(--primary); }
+.header-actions > .text-link { white-space: nowrap; font-size: .9rem; }
+.workspace article { overflow-wrap: anywhere; }
+@media(max-width: 650px) {
+  .header-actions .notices-link span { display: none; }
+  .header-actions { gap: .15rem; }
+  .navigation .brand { min-width: 0; flex-shrink: 1; }
+  .navigation .brand-logo { max-width: 100%; min-width: 0; }
+}

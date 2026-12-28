@@ -1,29 +1,29 @@
 import { DurableObject } from 'cloudflare:workers';
-import { communityAPI, handle, initialize, staffDigest, type Command, type Query } from './board';
+import { communityAPI, handle, initialize, type Command, type Query } from './board';
 
 interface Env {
   ASSETS: Fetcher;
   MEDIA: R2Bucket;
   COMMUNITY: DurableObjectNamespace<Constituency>;
-  COMMUNITY_STAFF_KEY?: string;
+  LUGARI_ADMIN_ID?: string;
 }
 
 export class Constituency extends DurableObject<Env> {
   private readonly query: Query;
-  private staffKey = '';
+  private adminKey = '';
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.query = <T>(statement: string, ...args: (string | number | null)[]) =>
       ctx.storage.sql.exec(statement, ...args).toArray() as T[];
     ctx.blockConcurrencyWhile(async () => {
-      this.staffKey = await staffDigest(env.COMMUNITY_STAFF_KEY);
+      this.adminKey = env.LUGARI_ADMIN_ID || '';
       ctx.storage.transactionSync(() => initialize(this.query));
     });
   }
 
   run(command: Command) {
-    return this.ctx.storage.transactionSync(() => handle(this.query, command, this.staffKey));
+    return this.ctx.storage.transactionSync(() => handle(this.query, command, this.adminKey));
   }
 }
 

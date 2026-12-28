@@ -2,12 +2,18 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function register(page: Page, name: string) {
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Public name').fill(name);
-  await dialog.getByLabel('Join a ward group').selectOption('mautuma');
-  await dialog.getByRole('checkbox').check();
-  await dialog.getByRole('button', { name: 'Create account' }).click();
-  await expect(dialog.locator('code')).toHaveText(/^[a-f0-9]{32}$/);
-  await dialog.getByRole('button', { name: 'Continue' }).click();
+  const path=page.url();
+  await dialog.getByLabel('Phone number').fill(name==='Test Reader'?'0711000003':'0711000002');
+  await dialog.locator('select[name=ward]').selectOption('mautuma');
+  await dialog.locator('input[name=password]').fill('test-only-password');
+  await dialog.getByRole('button',{name:'Create account'}).click();
+  await page.getByLabel('Resident',{exact:true}).check();
+  await page.getByText('Profile and ward').click();
+  await page.getByLabel('Public name').fill(name);
+  await page.getByRole('button',{name:'Continue'}).click();
+  await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+  await page.goto(path);
+  if(name!=='Test Reader') await page.getByRole('button',{name:'New post'}).click();
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
 }
 
@@ -60,7 +66,8 @@ test('only staff publish read-only announcements to the selected ward', async ({
   await expect(page.getByRole('button', { name: 'New announcement' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Sign in' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Private code').fill(process.env.TEST_STAFF_CODE!);
+  await dialog.getByLabel('Phone number').fill('0711000000');
+  await dialog.getByLabel('Password').fill(process.env.TEST_STAFF_CODE!);
   await dialog.getByRole('button', { name: 'Sign in' }).click();
   await page.getByRole('button', { name: 'New announcement' }).click();
   await page.getByLabel('Send to').selectOption('chekalini');

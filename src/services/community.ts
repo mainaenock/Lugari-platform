@@ -20,7 +20,7 @@ export function useText() {
   return (text: string) => translate(language, text);
 }
 
-export async function send(fields: Fields): Promise<{ code?: string }> {
+export async function send(fields: Fields): Promise<object> {
   const response = await fetch('/api/community', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fields),
   });

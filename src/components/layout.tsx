@@ -7,6 +7,7 @@ import { Bell, BriefcaseBusiness, House, Landmark, MapPin, Moon, Newspaper, Sear
 import { footerLinks, primaryLinks, sectionFor } from '@/lib/navigation';
 import { tenant } from '@/lib/tenant';
 import { translate } from '@/lib/strings';
+import { AccountLink } from './accounts';
 import { rememberSearch, setPreference, useSimulation } from '@/services/local';
 import { Translate } from './preferences';
 
@@ -95,7 +96,7 @@ export function Header() {
           </Link>;
         })}
       </nav>
-      <div className="header-actions">
+      <div className="header-actions"><AccountLink />
         {path !== '/' && <button className="icon-button" onClick={() => dialog.current?.showModal()} aria-label={t('Search')}><Search size={23} /></button>}
         <Link className="notices-link" href="/alerts/" aria-label={t('Important notices')}>
           <Bell size={21} /><span>{t('Notices')}</span>
@@ -114,8 +115,6 @@ export function Header() {
 }
 
 export function Footer() {
-  const { role } = useSimulation();
-  const staff = role === 'institution' ? '/portal/dashboard/' : role === 'admin' ? '/admin/dashboard/' : '/sign-in/';
   return <footer className="site-footer"><div className="wrap footer-grid">
     <div><Brand /><p><Translate>An independent directory for Lugari residents in Kakamega County, Kenya.</Translate></p></div>
     <div><h2><Translate>Resident services</Translate></h2>
@@ -125,5 +124,5 @@ export function Footer() {
       <Link href="/account/subscriptions/"><Translate>Ward alerts</Translate></Link>
     </div>
     <div><h2>Lugari.ke</h2>{footerLinks.map(([label, href]) => <Link key={href} href={href}><Translate>{label}</Translate></Link>)}</div>
-  </div><div className="wrap footer-bottom"><span>© {tenant.domain}</span><Link href={staff}><Translate>Staff login</Translate></Link></div></footer>;
+  </div><div className="wrap footer-bottom"><span>© {tenant.domain}</span><AccountLink /></div></footer>;
 }

@@ -2,7 +2,9 @@
   "name": "lugari-platform",
   "version": "1.0.0",
   "private": true,
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "node --experimental-strip-types scripts/dev.mjs",
     "build": "next build && node scripts/build-offline.mjs",
@@ -14,6 +16,7 @@
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.7",
+    "bcryptjs": "^3.0.3",
     "lucide-react": "^0.562.0",
     "next": "^16.1.0",
     "react": "^19.2.0",

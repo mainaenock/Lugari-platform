@@ -5,9 +5,15 @@ async function dismissConsent(page: Page) {
   await button.click({ timeout: 8_000 });
 }
 async function enterRole(page: Page, role: 'resident' | 'institution' | 'platform admin') {
-  await page.goto('/sign-in/');
-  await page.getByRole('button', { name: 'Open ' + role + ' demo' }).click();
-  await expect(page.getByText('Demo workspace', { exact: true })).toBeVisible();
+  const response = await page.request.post('/api/community', {
+    headers:{origin:new URL(page.url()).origin},
+    data:role==='resident' ? {action:'register',phone:'0711000001',password:'test-only-password',ward:'lugari'} :
+      {action:'login',phone:'0711000000',password:process.env.TEST_STAFF_CODE},
+  });
+  expect(response.ok()).toBeTruthy();
+  if(role==='resident') await page.request.post('/api/community',{headers:{origin:new URL(page.url()).origin},data:{action:'profile',kind:'resident',sms:0,ward:'lugari'}});
+  await page.goto(role==='resident'?'/account/':role==='institution'?'/portal/dashboard/':'/admin/dashboard/');
+  await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible();
 }
 
 test('homepage, search and keyboard navigation', async ({ page }) => {
@@ -196,13 +202,18 @@ test('issue submission flows through institution and public status', async ({ pa
 });
 
 test('communication consent and admin decisions remain available after reload', async ({ page }) => {
+  await page.goto('/');
+  await enterRole(page,'platform admin');
   await page.goto('/account/subscriptions/');
   await dismissConsent(page);
-  await page.getByRole('checkbox', { name: 'SMS', exact: true }).check();
+  await page.getByLabel(/Send me ward updates/).check();
+  await page.getByRole('button',{name:'Save changes'}).click();
+  await page.waitForURL('**/account/');
+  await page.goto('/account/subscriptions/');
   await page.getByRole('checkbox', { name: 'Jobs', exact: true }).check();
   await page.getByRole('checkbox', { name: 'Allow sponsored offers' }).check();
   await page.reload();
-  await expect(page.getByRole('checkbox', { name: 'SMS', exact: true })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /Send me ward updates/ })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'Jobs', exact: true })).toBeChecked();
   await page.getByRole('button', { name: 'Unsubscribe from marketing' }).click();
   await expect(page.getByRole('checkbox', { name: 'Allow sponsored offers' })).not.toBeChecked();
@@ -263,7 +274,7 @@ test('mobile layouts fit the smallest requested widths', async ({ page }) => {
 
 test('publishing updates the ward while private pages stay noindex', async ({ page }) => {
   await page.goto('/portal/content/');
-  await expect(page.getByRole('button', { name: 'Open institution demo' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in', exact:true })).toBeVisible();
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
   await dismissConsent(page);
   await enterRole(page, 'institution');

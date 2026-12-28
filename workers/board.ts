@@ -1,10 +1,12 @@
+import { compare, hash } from 'bcryptjs';
+import { projects } from '../src/data/projects.ts';
 // A constituency has one shared feed, resident directory and moderation queue.
 // Both the Worker and the local preview call these synchronous SQLite operations.
 export type Query = <T>(statement: string, ...args: (string | number | null)[]) => T[];
-type Profile = { id: number; name: string; staff: number };
+type Profile = { id: number; name: string; staff: number; admin: number; ward:string; kind:string|null; sms:number; email:string|null };
 type Entry = { id: number; author: number; ward: string; kind: string; parent: number | null };
 type Payload = Record<string, unknown>;
-export type Command = { data: Payload; session: string; next: string; key: string; source: string; write: boolean };
+export type Command = { data: Payload; session: string; next: string; key: string; source: string; write: boolean; prepare?:boolean; credential?:string; legacy?:string };
 type Result = { status: number; body: object };
 const fail = (status: number, error: string): Result => ({ status, body: { error } });
 const ok = (body: object = {}): Result => ({ status: 200, body });
@@ -24,6 +26,16 @@ export function initialize(sql: Query) {
   sql('CREATE TABLE IF NOT EXISTS reports(entry INTEGER REFERENCES entries ON DELETE CASCADE, resident INTEGER REFERENCES residents, reason TEXT, PRIMARY KEY(entry, resident))');
   sql('CREATE TABLE IF NOT EXISTS limits(bucket TEXT PRIMARY KEY, until INTEGER, count INTEGER)');
   sql('CREATE INDEX IF NOT EXISTS limit_expiry ON limits(until)');
+  sql(`CREATE TABLE IF NOT EXISTS accounts(
+    resident INTEGER PRIMARY KEY REFERENCES residents, phone TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,
+    ward TEXT NOT NULL, email TEXT, kind TEXT, team INTEGER NOT NULL DEFAULT 0,
+    sms INTEGER NOT NULL DEFAULT 0, consent_updated INTEGER)`);
+  sql('CREATE INDEX IF NOT EXISTS ward_sms ON accounts(ward,sms)');
+  sql('CREATE TABLE IF NOT EXISTS assignments(project TEXT PRIMARY KEY, resident INTEGER REFERENCES accounts)');
+  sql(`CREATE TABLE IF NOT EXISTS progress(id INTEGER PRIMARY KEY, project TEXT, resident INTEGER REFERENCES accounts,
+    percent INTEGER, note TEXT, created INTEGER)`);
+  sql(`CREATE TABLE IF NOT EXISTS adverts(id INTEGER PRIMARY KEY, resident INTEGER REFERENCES accounts,
+    category TEXT, title TEXT, body TEXT, ward TEXT, status TEXT DEFAULT 'Pending', created INTEGER)`);
   if (!sql('SELECT id FROM residents WHERE id=1').length) {
     sql("INSERT INTO residents(id,name,key,staff) VALUES(1,'Lugari.ke','site',1)");
     sql("INSERT INTO entries(author,ward,kind,title,body,created) VALUES(1,'','welcome',?,?,?)",
@@ -34,21 +46,42 @@ export function initialize(sql: Query) {
 const clean = (input: unknown) => typeof input === 'string' ? input.trim() : '';
 const positive = (input: unknown) => typeof input === 'number' && Number.isSafeInteger(input) && input > 0 ? input : 0;
 
-export function handle(sql: Query, command: Command, staffKey: string): Result {
+export function handle(sql: Query, command: Command, adminKey: string): Result {
   const { data, session, next, key, source, write } = command;
   const action = data.action;
   const ward = clean(data.ward);
   const now = Date.now();
-  const [user] = sql<Profile>(`SELECT r.id,r.name,r.staff FROM sessions s JOIN residents r ON r.id=s.resident
-    WHERE s.token<>'' AND s.token=? AND s.expires>? AND (r.staff=0 OR (r.key<>'' AND r.key=?))`, session, now, staffKey);
+  const [user] = sql<Profile>(`SELECT r.id,r.key AS setupId,r.name,a.ward,a.kind,a.sms,a.email,
+    (r.key=? OR a.team=1) AS staff, (r.key=?) AS admin
+    FROM sessions s JOIN residents r ON r.id=s.resident JOIN accounts a ON a.resident=r.id
+    WHERE s.token<>'' AND s.token=? AND s.expires>?`, adminKey, adminKey, session, now);
+  const project = clean(data.project);
+  const validProject = projects.some(item => item.slug === project);
+  const account = () => {
+    if (!user) return null;
+    const assigned = sql<{project:string}>('SELECT project FROM assignments WHERE resident=?', user.id).map(row => row.project);
+    return { ...user, assigned,
+      ads: sql('SELECT id,title,status FROM adverts WHERE resident=? ORDER BY id DESC LIMIT 50', user.id),
+      ...(user.staff ? {
+        assignments: sql('SELECT project,resident FROM assignments'),
+        pending: sql("SELECT id,title,body,category,ward,resident FROM adverts WHERE status='Pending' ORDER BY id LIMIT 50"),
+        totals: sql('SELECT ward,count(*) AS total,sum(sms) AS opted FROM accounts GROUP BY ward'),
+      } : {}),
+      ...(user.admin ? { team: sql('SELECT resident FROM accounts WHERE team=1') } : {}),
+    };
+  };
   if (ward && !wards.includes(ward)) return fail(400, 'Choose a ward.');
   const joined = (slug: string) => Boolean(user && sql('SELECT 1 FROM members WHERE resident=? AND ward=?', user.id, slug).length);
   const id = positive(data.id);
 
   if (!write) {
     const view = clean(data.view);
+    if (view === 'account') return ok({account:account()});
+    if (view === 'progress') return ok({updates:sql(`SELECT p.id,project,percent,note,created,r.name FROM progress p
+      JOIN residents r ON p.resident=r.id WHERE project=? ORDER BY p.id DESC LIMIT 50`,project)});
+    if (view === 'adverts') return ok({ads:sql("SELECT id,title,body,ward,category FROM adverts WHERE status='Approved' AND category=? ORDER BY id DESC LIMIT 100",clean(data.category))});
     if (view === 'reports' && !user?.staff) return fail(403, 'Staff sign-in required.');
-    const me = user ? { ...user, groups: sql<{ward: string}>('SELECT ward FROM members WHERE resident=?', user.id).map(row => row.ward) } : null;
+    const me = user ? { id:user.id,name:user.name,staff:user.staff, groups: sql<{ward: string}>('SELECT ward FROM members WHERE resident=?', user.id).map(row => row.ward) } : null;
     const groups = sql('SELECT ward, COUNT(*) AS total FROM members GROUP BY ward');
     if (view === 'groups') return ok({ me, groups, entries: [], more: false });
     const conditions = [];
@@ -70,14 +103,14 @@ export function handle(sql: Query, command: Command, staffKey: string): Result {
       conditions.push('e.id<?');
       args.push(positive(data.before));
     }
-    const rows = sql(`SELECT e.id,e.ward,e.kind,e.title,e.body,e.created,e.parent,r.name,r.staff,
+    const rows = sql(`SELECT e.id,e.ward,e.kind,e.title,e.body,e.created,e.parent,r.name,(r.staff=1 OR r.key=? OR EXISTS (SELECT 1 FROM accounts a WHERE a.resident=r.id AND a.team=1)) AS staff,
       (e.author=?) AS mine, (SELECT count(*) FROM likes WHERE entry=e.id) AS likes,
       EXISTS(SELECT 1 FROM likes WHERE entry=e.id AND resident=?) AS liked,
       (SELECT count(*) FROM entries WHERE parent=e.id) AS replies,
       EXISTS(SELECT 1 FROM reports WHERE entry=e.id AND resident=?) AS reported
       ${view === 'reports' ? ', (SELECT group_concat(DISTINCT reason) FROM reports WHERE entry=e.id) AS reasons' : ''}
       FROM entries e JOIN residents r ON r.id=e.author WHERE ${conditions.join(' AND ')} ORDER BY e.id DESC LIMIT 16`,
-      user?.id ?? 0, user?.id ?? 0, user?.id ?? 0, ...args);
+      adminKey, user?.id ?? 0, user?.id ?? 0, user?.id ?? 0, ...args);
     return ok({ me, groups, entries: rows.slice(0, 15), more: rows.length > 15 });
   }
 
@@ -91,27 +124,89 @@ export function handle(sql: Query, command: Command, staffKey: string): Result {
     sql('DELETE FROM sessions WHERE token=?', session);
     return ok();
   }
+  if (command.prepare) {
+    if (limited('login:' + source, 30, 600000) || limited('phone:' + key, 12, 600000))
+      return fail(429, 'Please wait a few minutes and try again.');
+    if (action === 'register' && limited('register:' + source, 8, 3600000))
+      return fail(429, 'Please wait before creating another account.');
+    const [record] = sql<{password_hash:string}>('SELECT password_hash FROM accounts WHERE phone=?', clean(data.phone));
+    return ok({ stored: record?.password_hash });
+  }
   if (action === 'login' || action === 'register') {
-    if (!key || !next) return fail(400, 'Invalid request.');
-    if (limited('login:' + source, 20, 600000)) return fail(429, 'Please wait a few minutes and try again.');
+    if (!command.credential || !next) return fail(401, 'Check your phone number and password.');
+    const phone = clean(data.phone);
     if (action === 'register') {
-      const name = clean(data.name).normalize('NFKC').replace(/\s+/g, ' ');
-      if (!ward || !/^[\p{L}\p{M} .’'-]{2,50}$/u.test(name) || !/\p{L}/u.test(name) ||
-        /official|lugari\s*\.?\s*ke|staff|admin|moderator|serikali|rasmi/i.test(name)) return fail(400, 'Use your name and choose your ward.');
-      if (limited('register:' + source, 8, 3600000)) return fail(429, 'Please wait before creating another account.');
-      sql('INSERT INTO residents(name,key) VALUES(?,?)', name, key);
-      sql('INSERT INTO members(resident,ward) SELECT id,? FROM residents WHERE key=?', ward, key);
-    } else if (staffKey && key === staffKey) {
-      sql("INSERT OR IGNORE INTO residents(name,key,staff) VALUES('Lugari.ke',?,1)", key);
+      if (!ward) return fail(400, 'Choose a ward.');
+      if (sql('SELECT 1 FROM accounts WHERE phone=?', phone).length) return fail(409, 'Unable to register this number. Try signing in.');
+      const [legacy] = sql<{id:number}>('SELECT id FROM residents WHERE key=? AND staff=0 AND id NOT IN (SELECT resident FROM accounts)', command.legacy || '');
+      if (command.legacy && !legacy) return fail(400, 'Check your previous community code.');
+      const person = legacy ?? sql<{id:number}>("INSERT INTO residents(name,key) VALUES('Resident',?) RETURNING id", token())[0];
+      if (legacy) {
+        sql('DELETE FROM sessions WHERE resident=?',person.id);
+        sql('UPDATE residents SET key=? WHERE id=?',token(),person.id);
+      }
+      else sql("UPDATE residents SET name='Resident ' || id WHERE id=?",person.id);
+      sql('INSERT INTO accounts(resident,phone,password_hash,ward,email) VALUES(?,?,?,?,?)',
+        person.id, phone, command.credential, ward, clean(data.email) || null);
+      sql('INSERT OR IGNORE INTO members(resident,ward) VALUES(?,?)', person.id, ward);
     }
-    const [account] = sql<Profile>('SELECT id,staff FROM residents WHERE key=? AND (staff=0 OR key=?)', key, staffKey);
-    if (!account) return fail(401, 'Check your private code and try again.');
+    const [person] = sql<{resident:number}>('SELECT resident FROM accounts WHERE phone=? AND password_hash=?', phone, command.credential);
+    if (!person) return fail(401, 'Check your phone number and password.');
     sql('DELETE FROM sessions WHERE expires<=? OR token=?', now, session);
-    sql('INSERT INTO sessions(token,resident,expires) VALUES(?,?,?)', next, account.id, now + (account.staff ? 8 * 3600000 : 30 * day));
+    sql('INSERT INTO sessions(token,resident,expires) VALUES(?,?,?)', next, person.resident, now + 30 * day);
     return ok();
   }
   if (!user) return fail(401, 'Sign in to take part.');
   if (limited('activity:' + user.id, 60, 60000)) return fail(429, 'Please wait a minute and try again.');
+  if (action === 'profile') {
+    const kind = clean(data.kind);
+    if (!['resident','business','employer'].includes(kind) || !ward || ![0,1].includes(Number(data.sms)))
+      return fail(400, 'Choose your account type and ward.');
+    const name = clean(data.name);
+    if (name && (!/^[\p{L}\p{M} .’'0-9-]{2,50}$/u.test(name) || /official|lugari\s*\.?\s*ke|staff|admin|moderator|serikali|rasmi/i.test(name)))
+      return fail(400, 'Choose another public name.');
+    sql('UPDATE accounts SET kind=?,ward=?,sms=?,consent_updated=?,email=? WHERE resident=?',
+      kind, ward, Number(data.sms), now, clean(data.email) || null, user.id);
+    if (name) sql('UPDATE residents SET name=? WHERE id=?',name,user.id);
+    return ok();
+  }
+  if (action === 'team' || action === 'assign') {
+    if (!user.staff || (action === 'team' && !user.admin)) return fail(403,'Administrator approval required.');
+    if (id && !sql('SELECT 1 FROM accounts WHERE resident=?',id).length) return fail(404,'Account not found.');
+    if (action === 'team') {
+      if (!id || id === user.id) return fail(400,'Choose another account.');
+      sql('UPDATE accounts SET team=? WHERE resident=?',data.grant === 1 ? 1 : 0,id);
+    } else {
+      if (!validProject) return fail(400,'Choose a project.');
+      if (data.revoke === 1) sql('DELETE FROM assignments WHERE project=?',project);
+      else if (id) sql('INSERT OR REPLACE INTO assignments(project,resident) VALUES(?,?)',project,id);
+      else return fail(400,'Enter the account number.');
+    }
+    return ok();
+  }
+  if (action === 'progress') {
+    if (!validProject || !sql('SELECT 1 FROM assignments WHERE project=? AND resident=?',project,user.id).length)
+      return fail(403,'You are not assigned to this project.');
+    const percent = data.percent;
+    const note = clean(data.note);
+    if (typeof percent !== 'number' || !Number.isInteger(percent) || percent < 0 || percent > 100 || !note || note.length > 1200)
+      return fail(400,'Enter a percentage and a short update.');
+    sql('INSERT INTO progress(project,resident,percent,note,created) VALUES(?,?,?,?,?)',project,user.id,percent,note,now);
+    return ok();
+  }
+  if (action === 'advertise') {
+    const title = clean(data.title), body = clean(data.body);
+    if (user.kind !== 'business' && user.kind !== 'employer') return fail(403,'Choose a business or employer profile.');
+    if (!title || title.length > 100 || !body || body.length > 1200 || !ward) return fail(400,'Check the listing details.');
+    sql('INSERT INTO adverts(resident,category,title,body,ward,created) VALUES(?,?,?,?,?,?)',
+      user.id, user.kind === 'business' ? 'businesses' : 'jobs',title,body,ward,now);
+    return ok();
+  }
+  if (action === 'review') {
+    if (!user.staff) return fail(403,'Team access required.');
+    sql("UPDATE adverts SET status=? WHERE id=? AND status='Pending'", data.approve === 1 ? 'Approved' : 'Rejected',id);
+    return ok();
+  }
   if (action === 'join' || action === 'leave') {
     if (!ward) return fail(400, 'Choose a ward.');
     sql(action === 'join' ? 'INSERT OR IGNORE INTO members(resident,ward) VALUES(?,?)' :
@@ -165,7 +260,6 @@ const token = () => hex(crypto.getRandomValues(new Uint8Array(16)));
 async function digest(value: string) {
   return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))));
 }
-export const staffDigest = async (secret?: string) => secret && secret.length >= 32 ? digest(secret) : '';
 
 export async function communityAPI(request: Request, dispatch: (command: Command) => Result | Promise<Result>) {
   const url = new URL(request.url);
@@ -189,7 +283,7 @@ export async function communityAPI(request: Request, dispatch: (command: Command
     if (!data || typeof data !== 'object' || Array.isArray(data) ||
         typeof data.action !== 'string' || data.action !== clean(data.action)) return reject(400);
   } else if (request.method === 'GET') {
-    data = { view: url.searchParams.get('view'), ward: url.searchParams.get('ward'),
+    data = { project:url.searchParams.get('project'), category:url.searchParams.get('category'), view: url.searchParams.get('view'), ward: url.searchParams.get('ward'),
       before: Number(url.searchParams.get('before')), id: Number(url.searchParams.get('id')) };
   } else return reject(405);
 
@@ -197,18 +291,41 @@ export async function communityAPI(request: Request, dispatch: (command: Command
   const name = secure ? '__Host-lugari' : 'lugari_local';
   const cookie = request.headers.get('cookie')?.split(/;\s*/).find(pair => pair.startsWith(name + '='))?.slice(name.length + 1);
   const issue = data.action === 'register' || data.action === 'login';
-  const code = data.action === 'register' ? token() : clean(data.code);
-  delete data.code;
   const next = issue ? token() : '';
-  const result = await dispatch({
+  const command: Command = {
     data, write, session: cookie ? await digest(cookie) : '', next: issue ? await digest(next) : '',
-    key: issue ? await digest(code) : '',
-    source: issue ? await digest(request.headers.get('CF-Connecting-IP') || 'local') : '',
-  });
+    key: '', source: issue ? await digest(request.headers.get('CF-Connecting-IP') || 'local') : '',
+  };
+  if (write && (issue || data.action === 'profile')) {
+    const email = clean(data.email);
+    if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))
+      return Response.json({error:'Check your email address.'},{status:400,headers});
+  }
+  if (issue) {
+    const phone = clean(data.phone).replace(/[\s()-]/g,'').replace(/^(?:0|\+?254)/,'+254');
+    const password = typeof data.password === 'string' ? data.password : '';
+    const legacy = clean(data.legacy);
+    delete data.password;
+    delete data.legacy;
+    if (!/^\+254[17]\d{8}$/.test(phone)) return Response.json({error:'Enter a valid Kenyan mobile number.'},{status:400,headers});
+    if (password.trim().length < 8 || new TextEncoder().encode(password).length > 72)
+      return Response.json({error:'Use at least 8 characters and at most 72 bytes for your password.'},{status:400,headers});
+    data.phone = phone;
+    command.key = await digest(phone);
+    const lookup = await dispatch({...command,prepare:true});
+    if (lookup.status !== 200) return Response.json(lookup.body,{status:lookup.status,headers});
+    const { stored } = lookup.body as {stored?:string};
+    if (data.action === 'register') {
+      command.credential = await hash(password, 11);
+      if (legacy) command.legacy = await digest(legacy);
+    } else if (stored && await compare(password,stored)) command.credential = stored;
+    else if (!stored) await hash(password,11);
+  }
+  const result = await dispatch(command);
   if (result.status === 200 && (issue || data.action === 'logout')) {
     headers.set('Set-Cookie', name + '=' + next + '; HttpOnly; SameSite=Lax; Path=/; Max-Age=' +
       (issue ? '2592000' : '0') + (secure ? '; Secure' : ''));
   }
-  return Response.json(result.status === 200 && data.action === 'register' ? { code } : result.body,
+  return Response.json(result.body,
     { status: result.status, headers });
 }
