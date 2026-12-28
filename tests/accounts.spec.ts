@@ -31,7 +31,7 @@ test('phone signup, role selection, return sign-in and public progress', async (
   await expect(page.getByLabel('Work completed (%)')).toHaveCount(0);
   const owner=await browser.newPage();
   await owner.goto('/superadmin/');
-  await owner.getByLabel('Email',{exact:true}).fill('mainanock10@gmail.com');
+  await owner.getByLabel('Email',{exact:true}).fill('mainaenock10@gmail.com');
   await owner.getByLabel('Password',{exact:true}).fill(process.env.TEST_STAFF_CODE!);
   await owner.getByRole('button',{name:'Sign in',exact:true}).click();
   await owner.getByRole('button',{name:'Requests',exact:true}).click();

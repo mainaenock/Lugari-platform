@@ -61,6 +61,10 @@ Public profiles cannot become the owner. Members request MP or Project access un
 
 Phone numbers use +254 format. The accounts table holds the selected ward and a separate SMS opt-in. Phone ownership verification, password recovery, USSD and message delivery are not connected. Verify numbers and reconfirm consent before sending. Local casework, campaign previews and saved items remain browser-specific and are shared on the same device. Use a separate browser profile on shared devices.
 
+## Cloudflare D1 directory
+
+The Worker mirrors public account profiles, phone numbers, optional email, wards, roles, project assignments and SMS preferences into the private `lugari-directory` D1 accounts table. The owner is separate. Passwords and session tokens stay in the SQLite-backed Constituency Durable Object. Use the Super Admin dashboard for changes. D1 is a reporting copy and can lag during retries, so check current consent in the source before sending messages. Apply the schema with `npx wrangler d1 migrations apply lugari-directory --remote` before deploying. The first Worker request queues existing accounts.
+
 ## Deployment
 
 The frontend exports HTML and static assets to `out/` with Next.js App Router.

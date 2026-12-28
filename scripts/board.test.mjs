@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { flushDirectory } from '../workers/directory.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
@@ -45,7 +47,7 @@ test('memberships, announcements, ownership, moderation and revocation', async (
   await request(second.cookie, { action: 'remove', id }, 403);
   await request(second.cookie, { action: 'report', id, reason: 'Spam' });
   await request(resident.cookie, '?view=reports', 403);
-  const email='mainanock10@gmail.com';
+  const email='mainaenock10@gmail.com';
   const setup={action:'owner-setup',email,password,setupCode:staff};
   const info = async session => (await request(session,'?view=account')).account;
   await request('',{...setup,setupCode:'bad'},403);
@@ -136,5 +138,28 @@ test('memberships, announcements, ownership, moderation and revocation', async (
   await request(resident.cookie, post, 401);
   const restored = await request('', { action: 'login', phone:'+254712000001',password });
   assert.deepEqual((await request(restored.cookie, '')).me.groups, ['mautuma']);
+  const d1=new DatabaseSync(':memory:');
+  d1.exec(readFileSync(new URL('../migrations/0001_directory.sql',import.meta.url),'utf8'));
+  async function mirror(statement,rows) {
+    for(const row of rows) d1.prepare(statement).run(...row);
+  }
+  await assert.rejects(flushDirectory(sql,async()=>{throw Error('D1 unavailable');}));
+  await flushDirectory(sql,async(statement,rows)=>{
+    await mirror(statement,rows);
+    await request(restored.cookie,{...profile,sms:0});
+  });
+  const lookup=d1.prepare('SELECT * FROM accounts WHERE account_id=?');
+  assert.equal(lookup.get(author).sms_opt_in,1);
+  await flushDirectory(sql,mirror);
+  const record=lookup.get(author);
+  assert.equal(record.sms_opt_in,0);
+  assert.equal(record.phone,'+254712000001');
+  assert.equal(record.account_type,'employer');
+  assert.equal(record.access_role,'User');
+  assert.equal(record.ward,'lugari');
+  assert.equal(sql('SELECT * FROM directory_queue').length,0);
+  assert.equal(d1.prepare('SELECT count(*) AS n FROM accounts').get().n,2);
+  assert.ok(!('password_hash' in record));
+  d1.close();
   db.close();
 });

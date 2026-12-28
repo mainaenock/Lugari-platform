@@ -1,3 +1,4 @@
+import { enqueue, initializeDirectory } from './directory.ts';
 import { invite } from './owner-invite.ts';
 import { compare, hash } from 'bcryptjs';
 import { projects } from '../src/data/projects.ts';
@@ -55,6 +56,7 @@ export function initialize(sql: Query) {
     sql('DELETE FROM assignments');
     sql("INSERT INTO migrations_done VALUES('owner-review')");
   }
+  initializeDirectory(sql);
   if (!sql('SELECT id FROM residents WHERE id=1').length) {
     sql("INSERT INTO residents(id,name,key,staff) VALUES(1,'Lugari.ke','site',1)");
     sql("INSERT INTO entries(author,ward,kind,title,body,created) VALUES(1,'','welcome',?,?,?)",
@@ -65,7 +67,7 @@ export function initialize(sql: Query) {
 const clean = (input: unknown) => typeof input === 'string' ? input.trim() : '';
 const positive = (input: unknown) => typeof input === 'number' && Number.isSafeInteger(input) && input > 0 ? input : 0;
 
-const ownerEmail='mainanock10@gmail.com';
+const ownerEmail='mainaenock10@gmail.com';
 
 function directory(sql:Query,data:Payload) {
   const offset=positive(data.offset);
@@ -231,6 +233,7 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
     if (!person) return fail(401, 'Check your phone number and password.');
     sql('DELETE FROM sessions WHERE expires<=? OR token=?', now, session);
     sql('INSERT INTO sessions(token,resident,expires) VALUES(?,?,?)', next, person.resident, now + 30 * day);
+    enqueue(sql,person.resident);
     log(person.resident,action==='register'?'Registration':'Sign-in');
     return ok();
   }
@@ -246,6 +249,7 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
       return fail(400, 'Choose another public name.');
     sql('UPDATE accounts SET kind=?,ward=?,sms=?,consent_updated=?,email=? WHERE resident=?',
       kind, ward, Number(data.sms), now, clean(data.email) || null, user.id);
+    enqueue(sql,user.id);
     if (name) sql('UPDATE residents SET name=? WHERE id=?',name,user.id);
     return ok();
   }
@@ -273,6 +277,7 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
     if (role==='Unassign') {
       if (!validProject || !sql('DELETE FROM assignments WHERE project=? AND resident=? RETURNING project',project,id).length)
         return fail(409,'This assignment has changed. Refresh the directory.');
+      enqueue(sql,id);
       log(id,'Removed project · '+project);
       return ok();
     }
@@ -292,6 +297,7 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
     }
     sql('UPDATE accounts SET team=? WHERE resident=?',role==='MP'?1:0,id);
     sql('DELETE FROM access_requests WHERE resident=?',id);
+    enqueue(sql,id);
     log(id,'Owner set '+role+(role==='Project'?' · '+project:''));
     return ok();
   }

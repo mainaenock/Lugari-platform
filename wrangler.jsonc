@@ -10,6 +10,13 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   },
+  "d1_databases": [
+    {
+      "binding": "DIRECTORY",
+      "database_name": "lugari-directory",
+      "database_id": "552cd099-6edb-4fd5-a0db-470abc4dc7ff"
+    }
+  ],
   "durable_objects": {
     "bindings": [{ "name": "COMMUNITY", "class_name": "Constituency" }]
   },

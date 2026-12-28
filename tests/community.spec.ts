@@ -64,7 +64,7 @@ test('only staff publish read-only announcements to the selected ward', async ({
   test.slow();
   await page.goto('/announcements/');
   await expect(page.getByRole('button', { name: 'New announcement' })).toHaveCount(0);
-  await page.request.post('/api/community',{headers:{origin:new URL(page.url()).origin},data:{action:'owner-login',email:'mainanock10@gmail.com',password:process.env.TEST_STAFF_CODE}});
+  await page.request.post('/api/community',{headers:{origin:new URL(page.url()).origin},data:{action:'owner-login',email:'mainaenock10@gmail.com',password:process.env.TEST_STAFF_CODE}});
   await page.reload();
   await page.getByRole('button', { name: 'New announcement' }).click();
   await page.getByLabel('Send to').selectOption('chekalini');

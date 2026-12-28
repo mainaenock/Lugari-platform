@@ -8,7 +8,7 @@ async function enterRole(page: Page, role: 'resident' | 'institution' | 'platfor
   const response = await page.request.post('/api/community', {
     headers:{origin:new URL(page.url()).origin},
     data:role==='resident' ? {action:'register',phone:'0711000001',password:'test-only-password',ward:'lugari'} :
-      {action:'owner-login',email:'mainanock10@gmail.com',password:process.env.TEST_STAFF_CODE},
+      {action:'owner-login',email:'mainaenock10@gmail.com',password:process.env.TEST_STAFF_CODE},
   });
   expect(response.ok()).toBeTruthy();
   if(role==='resident') await page.request.post('/api/community',{headers:{origin:new URL(page.url()).origin},data:{action:'profile',kind:'resident',sms:0,ward:'lugari'}});

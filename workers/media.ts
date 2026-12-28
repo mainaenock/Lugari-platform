@@ -1,7 +1,9 @@
+import { flushDirectory } from './directory';
 import { DurableObject } from 'cloudflare:workers';
 import { communityAPI, handle, initialize, type Command, type Query } from './board';
 
 interface Env {
+  DIRECTORY: D1Database;
   ASSETS: Fetcher;
   MEDIA: R2Bucket;
   COMMUNITY: DurableObjectNamespace<Constituency>;
@@ -19,11 +21,33 @@ export class Constituency extends DurableObject<Env> {
     ctx.blockConcurrencyWhile(async () => {
       this.setupCode = env.LUGARI_OWNER_SETUP || '';
       ctx.storage.transactionSync(() => initialize(this.query));
+      await this.scheduleDirectory();
     });
   }
 
-  run(command: Command) {
-    return this.ctx.storage.transactionSync(() => handle(this.query, command, this.setupCode));
+  private async scheduleDirectory() {
+    if (!this.query('SELECT 1 FROM directory_queue LIMIT 1').length) return;
+    if (await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now()+1000);
+  }
+
+  async alarm() {
+    try {
+      await flushDirectory(this.query, (statement, rows) => {
+        const insert = this.env.DIRECTORY.prepare(statement);
+        return this.env.DIRECTORY.batch(rows.map(values => insert.bind(...values)));
+      });
+    } catch {
+      console.error('Directory sync failed. Pending revisions will retry.');
+      await this.ctx.storage.setAlarm(Date.now()+60000);
+      return;
+    }
+    await this.scheduleDirectory();
+  }
+
+  async run(command: Command) {
+    const result = this.ctx.storage.transactionSync(() => handle(this.query, command, this.setupCode));
+    if (command.write && !command.prepare) await this.scheduleDirectory();
+    return result;
   }
 }
 
