@@ -150,12 +150,14 @@ test('project filters, empty state and opportunity save', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Manyonyi Solar Water Project' })).toBeVisible();
 
   await page.goto('/jobs/');
-  await page.getByRole('link', { name: 'Mathematics Teaching Assistant' }).click();
+  await expect(page.getByText('No listings published yet')).toBeVisible();
+  await page.goto('/opportunities/');
+  await page.getByRole('link', { name: 'Lugari NG-CDF Bursary Guide' }).click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
   await enterRole(page, 'resident');
   await page.getByRole('navigation', { name: 'Resident workspace' }).getByRole('link', { name: 'Saved items' }).click();
-  await expect(page.getByRole('link', { name: 'Mathematics Teaching Assistant' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Lugari NG-CDF Bursary Guide' })).toBeVisible();
 });
 
 test('issue submission flows through institution and public status', async ({ page }) => {
@@ -206,11 +208,19 @@ test('communication consent and admin decisions remain available after reload', 
   await expect(page.getByRole('checkbox', { name: 'Allow sponsored offers' })).not.toBeChecked();
   await enterRole(page, 'platform admin');
   await page.getByRole('link', { name: 'Verification', exact: true }).click();
-  await page.getByRole('button', { name: 'Example Growers Hub', exact: true }).click();
+  await expect(page.getByText('No items in this queue')).toBeVisible();
+  await page.evaluate(() => {
+    const key = 'lugari-platform:v1';
+    const state = JSON.parse(localStorage.getItem(key)!);
+    state.items.correction = [{ id: 'test-correction', title: 'Correct a date', body: 'Please check the posted date.' }];
+    localStorage.setItem(key, JSON.stringify(state));
+  });
+  await page.goto('/admin/moderation/');
+  await page.getByRole('button', { name: 'Correct a date', exact: true }).click();
   await page.getByRole('button', { name: 'Approve', exact: true }).click();
   await page.getByRole('link', { name: 'Audit log', exact: true }).click();
   await expect(page.getByRole('cell', { name: 'Approved', exact: true })).toBeVisible();
-  await expect(page.getByRole('rowheader', { name: 'verification-growers' })).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: 'test-correction' })).toBeVisible();
 });
 
 test('campaign supports preview, approval and scheduling', async ({ page }) => {
@@ -304,8 +314,8 @@ test('a single visit saves the public directory and search for offline browsing'
   await expect(reopened.getByRole('heading', { name: 'Mautuma Ward', exact: true })).toBeVisible();
   await reopened.getByRole('tab', { name: /projects/i }).click();
   await expect(reopened.getByRole('heading', { name: 'Lukusi Electricity Project' })).toBeVisible();
-  await reopened.goto('/opportunities/?category=Tender');
-  await expect(reopened.getByRole('combobox', { name: /^Category/ })).toHaveValue('Tender');
+  await reopened.goto('/opportunities/?category=Bursary');
+  await expect(reopened.getByRole('combobox', { name: /^Category/ })).toHaveValue('Bursary');
   await reopened.goto('/about/');
   await expect(reopened.getByRole('heading', { name: 'About Lugari.ke' })).toBeVisible();
 

@@ -122,14 +122,4 @@ export const projects: Project[] = [
     summary: 'The June 2022 report lists repairs to a dormitory at Maturu Secondary School, including work on the roof and interior finishes.',
     source: implementationReport, details: [{ heading: '30 November 2021 · Listed completion date', text: 'The report records the repaired dormitory as in use.' }],
   },
-  {
-    kind: 'projects', slug: 'mautuma-market-drainage-demo', title: 'Mautuma Market Drainage (demo)', ward: 'mautuma',
-    category: 'Roads', organization: 'Example Works Team', funding: 'Example capital works budget', price: 2650000, spent: 1325000, financialYear: '2026/27 · Example',
-    location: 'Mautuma market area', date: '2026-11-12', status: 'In progress', progress: 55, trust: 'Demo data',
-    summary: 'An illustrative drainage and culvert project with sample costs, progress and milestones for testing the ledger.',
-    source: { name: 'Illustrative platform dataset' }, details: [
-      { heading: 'September 2026 · Design completed', text: 'Site inspection and proposed drainage alignment recorded as an example milestone.' },
-      { heading: 'November 2026 · Culvert installation', text: 'Example progress update records completed trench works and the first culvert section.' },
-    ],
-  },
 ];

@@ -73,6 +73,12 @@ function DirectoryFilters({ kind, fixedCategory, startingCategory, startingWard 
   }
 
   // A short news archive is quicker to scan than a screen of filters.
+  if (!all.length) {
+    if (kind === 'alerts') return null;
+    return <Empty title={t('No listings published yet')}>
+      <Link className="text-link" href="/account/subscriptions/"><Translate>Set alert preferences</Translate></Link>
+    </Empty>;
+  }
   if ((kind === 'news' || kind === 'alerts') && all.length <= pageSize && !startingWard && !startingCategory) {
     return <ResourceGrid items={filtered} />;
   }

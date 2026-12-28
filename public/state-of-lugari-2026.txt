@@ -1,5 +1,5 @@
 STATE OF LUGARI
-2026 demonstration edition
+2026 edition
 
 Lugari.ke is an independent community platform.
 
@@ -10,7 +10,7 @@ DEVELOPMENT
 Selected archive records cover education, water, roads and electricity. The record date describes when an update was published or recorded, and the status reflects the source at that time.
 
 COMMUNITY AND LOCAL ECONOMY
-Ward, events, opportunity, business, agriculture, sports and public-participation directories are available. Illustrative listings carry the Demo data label.
+Ward, events, opportunity, business, agriculture, sports and public-participation directories are available.
 
 SOURCES
 Lugari NG-CDF constituency profile: https://lugari.ngcdf.go.ke/about-us/

@@ -63,15 +63,15 @@ export function ResourceDetail({ item }: { item: Resource }) {
           {item.kind === 'opportunities' && <>
             {item.deadline && <div className="panel flow-tight"><h2><Translate>Deadline</Translate></h2><p><CalendarDays size={18} /> <LocalDate value={item.deadline} /></p><DeadlineTag date={item.deadline} /></div>}
             <div className="panel flow-tight"><h2><Translate>How to apply</Translate></h2>
-              {item.href ? <a className="btn" href={item.href}>Open the official resource</a> : <p>This example listing shows how an opportunity will appear. Applications are unavailable in demo mode.</p>}
+              {item.href ? <a className="btn" href={item.href}>Open the official resource</a> : <p>Contact the organizer for application instructions.</p>}
               <Link className="text-link" href="/account/subscriptions/">Set alerts for similar opportunities</Link>
             </div>
           </>}
-          {item.kind === 'marketplace' && <div className="notice">Check the item, the seller’s identity and any documents in person before paying. This is a sample listing.</div>}
-          {item.kind === 'businesses' && <section className="panel flow-tight"><h2><Translate>Contact and services</Translate></h2><p>{item.summary}</p><p className="muted">Phone and WhatsApp details are unavailable for illustrative business listings.</p>{place && <a className="text-link" href={'https://www.openstreetmap.org/search?query=' + encodeURIComponent(place + ', Kenya')}>Find the area on a map</a>}</section>}
+          {item.kind === 'marketplace' && <div className="notice">Check the item, the seller’s identity and any documents in person before paying.</div>}
+          {item.kind === 'businesses' && <section className="panel flow-tight"><h2><Translate>Contact and services</Translate></h2><p>{item.summary}</p><p className="muted">Phone and WhatsApp details are unavailable for this listing.</p>{place && <a className="text-link" href={'https://www.openstreetmap.org/search?query=' + encodeURIComponent(place + ', Kenya')}>Find the area on a map</a>}</section>}
           {item.kind === 'events' && <section className="panel flow-tight"><h2><Translate>Event information</Translate></h2><p><LocalDate value={item.date} />{place && ' · ' + place}</p><p>{item.organization || 'Organizer unavailable'}</p><p>Use the reminder or RSVP controls to try the event workflow.</p></section>}
           {item.kind === 'schools' && <section className="panel flow-tight"><h2>School information</h2><p>{item.category}{place ? ' · ' + place : ''}</p><p className="muted">Published contact and enrolment data are unavailable in this profile.</p>{catalog.find('projects', item.slug) && <Link className="text-link" href={'/projects/' + item.slug + '/'}>View the school’s development record</Link>}</section>}
-          {item.kind === 'public-participation' && <><p className="notice">Responses to this example consultation are saved on this device. They do not count as a vote.</p><IntakeForm bucket="consultation response" subject={item.title} label="Share a response" /></>}
+          {item.kind === 'public-participation' && <><p className="notice">Responses to this consultation are saved on this device. They do not count as a vote.</p><IntakeForm bucket="consultation response" subject={item.title} label="Share a response" /></>}
         </div>
         <aside className="flow" aria-label="Sources and actions">
           <section className="panel flow"><h2><Translate>Source and attribution</Translate></h2><TrustBadge trust={item.trust} /><SourceLabel source={item.source} date={item.date} />

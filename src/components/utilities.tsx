@@ -3,9 +3,8 @@
 import { Suspense, useState } from 'react';
 import Link from '@/components/link';
 import { useSearchParams } from 'next/navigation';
-import { tenant, wardName } from '@/lib/tenant';
+import { tenant } from '@/lib/tenant';
 import { caseStatuses } from '@/lib/types';
-import { money } from '@/lib/format';
 import { useSimulation } from '@/services/local';
 import { BarChart, Metric } from './content';
 import { IntakeForm } from './engagement';
@@ -53,29 +52,8 @@ export function IssueMetrics() {
   </div>;
 }
 
-export function estimateAudience(ward: string, interest: string) {
-  const base = ward && ward !== 'all' ? 180 + Math.max(0, tenant.wards.findIndex(choice => choice.slug === ward)) * 46 : 1800;
-  const audience = interest === 'All topics' ? base : Math.round(base * 0.58);
-  return { sms: audience, whatsapp: Math.round(audience * 0.72) };
-}
-
-export function AdEstimate() {
-  const [ward, setWard] = useState('all');
-  const [topic, setTopic] = useState('All topics');
-  const [channel, setChannel] = useState('SMS');
-  const count = estimateAudience(ward, topic);
-  return <div className="content-grid">
-    <div className="panel flow"><h2>Estimate a campaign</h2>
-      <label className="field">Ward<select value={ward} onChange={event => setWard(event.target.value)}><option value="all">All wards</option>{tenant.wards.map(item => <option value={item.slug} key={item.slug}>{item.name}</option>)}</select></label>
-      <label className="field">Topic<select value={topic} onChange={event => setTopic(event.target.value)}>{['All topics', 'Agriculture', 'Education', 'Jobs', 'Local businesses'].map(item => <option key={item}>{item}</option>)}</select></label>
-      <label className="field">Channel<select value={channel} onChange={event => setChannel(event.target.value)}><option>SMS</option><option>WhatsApp</option></select></label>
-      <div className="grid two" aria-live="polite">
-        <Metric label="Estimated opted-in reach" value={channel === 'SMS' ? count.sms : count.whatsapp} detail={wardName(ward) || 'All wards'} />
-        <Metric label="Illustrative cost" value={money(channel === 'SMS' ? count.sms : Math.ceil(count.whatsapp * 1.75))} detail="Demo pricing" />
-      </div>
-    </div>
-    <IntakeForm bucket="advertising inquiry" label="Request advertising information" />
-  </div>;
+export function AdInquiry() {
+  return <IntakeForm bucket="advertising inquiry" label="Request advertising information" />;
 }
 
 export function CorrectionIntake() {

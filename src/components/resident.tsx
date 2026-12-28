@@ -151,15 +151,15 @@ export function ResidentView({ section }: { section: string }) {
   </div>;
   if (section === 'saved') return saved.length ? <ResourceGrid items={saved} /> : <Empty title="No saved items yet"><Link className="btn" href="/opportunities/">Find opportunities</Link></Empty>;
   if (section === 'reports') return <div className="flow"><Link className="btn" href="/report/">Report an issue</Link>
-    {state.cases.filter(item => item.reference !== 'LUG-84721').map(item => <article className="panel split" key={item.reference}><div><h3><Link href={caseTrackerUrl(item.reference)}>{item.reference}</Link></h3><p className="small muted">{item.category} · {wardName(item.ward)}</p></div><span className="status">{item.status}</span></article>)}
-    {state.cases.every(item => item.reference === 'LUG-84721') && <Empty title="No reports submitted in this browser" />}
+    {state.cases.map(item => <article className="panel split" key={item.reference}><div><h3><Link href={caseTrackerUrl(item.reference)}>{item.reference}</Link></h3><p className="small muted">{item.category} · {wardName(item.ward)}</p></div><span className="status">{item.status}</span></article>)}
+    {!state.cases.length && <Empty title="No reports submitted in this browser" />}
   </div>;
   if (section === 'notifications') {
     const notices = [
-      { id: 'welcome', label: 'Choose your ward to find nearby updates', href: '/account/my-ward/', date: '2026-11-20' },
-      ...reminders.map(item => ({ id: item.slug, label: 'Reminder: ' + item.title, href: resourceUrl(item), date: item.date || item.deadline || '2026-11-20' })),
+      { id: 'welcome', label: 'Choose your ward to find nearby updates', href: '/account/my-ward/', date: undefined },
+      ...reminders.map(item => ({ id: item.slug, label: 'Reminder: ' + item.title, href: resourceUrl(item), date: item.date || item.deadline })),
     ];
-    return <div className="flow">{notices.map(item => <article key={item.id} className="panel split"><div><h3><Link href={item.href}>{item.label}</Link></h3><p className="small muted">{formatDate(item.date)}</p></div><button className="quiet-button" onClick={() => toggleList('read', item.id)}>{state.read.includes(item.id) ? 'Mark unread' : 'Mark read'}</button></article>)}</div>;
+    return <div className="flow">{notices.map(item => <article key={item.id} className="panel split"><div><h3><Link href={item.href}>{item.label}</Link></h3>{item.date && <p className="small muted">{formatDate(item.date)}</p>}</div><button className="quiet-button" onClick={() => toggleList('read', item.id)}>{state.read.includes(item.id) ? 'Mark unread' : 'Mark read'}</button></article>)}</div>;
   }
   if (section === 'my-ward') return <div className="flow"><div className="panel flow"><h2>{ward || 'Choose your ward'}</h2><WardPicker action="save" button="Save ward" />
     {ward && <Link className="text-link" href={'/wards/' + state.preferences.ward + '/'}>View {ward} Ward</Link>}</div>
@@ -171,7 +171,7 @@ export function ResidentView({ section }: { section: string }) {
   </div>;
   return <div className="flow">
     <h2>Welcome{state.name && state.name !== 'Resident' ? ', ' + state.name : ''}</h2>
-    <div className="metric-grid"><Metric value={ward || 'Select'} label="My ward" /><Metric value={saved.length} label="Saved items" /><Metric value={state.cases.filter(item => item.reference !== 'LUG-84721').length} label="Reports" /><Metric value={state.subscriptions.channels.length} label="Alert channels" /></div>
+    <div className="metric-grid"><Metric value={ward || 'Select'} label="My ward" /><Metric value={saved.length} label="Saved items" /><Metric value={state.cases.length} label="Reports" /><Metric value={state.subscriptions.channels.length} label="Alert channels" /></div>
     <div className="action-grid resident-actions">{[{ icon: MapPin, title: 'My ward', href: '/account/my-ward/' }, { icon: ClipboardList, title: 'My reports', href: '/account/reports/' }, { icon: BriefcaseBusiness, title: 'Saved items', href: '/account/saved/' }, { icon: Bell, title: 'Subscriptions', href: '/account/subscriptions/' }].map(({ icon: Icon, title, href }) => <Link key={href} className="quick-action" href={href}><span className="action-icon"><Icon size={19} /></span>{title}</Link>)}</div>
     <SectionHeading title={ward ? 'Opportunities near ' + ward : 'Explore opportunities'} href="/opportunities/" /><ResourceGrid items={resources.filter(item => item.kind === 'opportunities').slice(0, 3)} />
     {reminders.length > 0 && <><SectionHeading title="Your reminders" /><ResourceGrid items={reminders} /></>}

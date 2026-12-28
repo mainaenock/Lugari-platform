@@ -105,19 +105,19 @@ export function ReportForm() {
   </div>;
 }
 
-export function CaseTracker({ sample = false }: { sample?: boolean }) {
-  return <Suspense fallback={<p role="status">Loading the report tracker…</p>}><Tracker sample={sample} /></Suspense>;
+export function CaseTracker() {
+  return <Suspense fallback={<p role="status">Loading the report tracker…</p>}><Tracker /></Suspense>;
 }
-function Tracker({ sample }: { sample: boolean }) {
+function Tracker() {
   const params = useSearchParams();
   const cases = useSimulation().cases;
-  const [input, setInput] = useState(params.get('reference') || (sample ? 'LUG-84721' : ''));
+  const [input, setInput] = useState(params.get('reference') || '');
   const [reference, setReference] = useState(input.toUpperCase().trim());
   const report = cases.find(entry => entry.reference === reference);
   return <div className="flow">
     <form className="panel flow-tight" onSubmit={event => { event.preventDefault(); setReference(input.toUpperCase().trim()); }}>
-      <label className="field">Case reference<input value={input} onChange={event => setInput(event.target.value)} placeholder="LUG-84721" maxLength={24} required /></label>
-      <div className="button-row"><button className="btn">Find report</button><button type="button" className="quiet-button" onClick={() => { setInput('LUG-84721'); setReference('LUG-84721'); }}>Try a sample reference</button></div>
+      <label className="field">Case reference<input value={input} onChange={event => setInput(event.target.value)} placeholder="LUG-…" maxLength={24} required /></label>
+      <div className="button-row"><button className="btn">Find report</button></div>
     </form>
     {report ? <section className="panel flow" aria-live="polite">
       <div className="split"><h2>{report.reference}</h2><span className="status">{report.status}</span></div>

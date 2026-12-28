@@ -25,21 +25,21 @@ export const configs: Record<string, Setup> = {
   media: { singular: 'media record', bucket: 'media', title: 'Media library', categories: ['Image', 'Document', 'Video', 'Thumbnail'], states: ['Draft', 'Ready for review', 'Approved', 'Archived'],
     fields: [['file', 'Select asset', 'file'], ['alt', 'Alt text'], ['source', 'Copyright or source'], ['privacy', 'Privacy classification']] },
 };
-let seed: Record<string, WorkflowItem[]> | undefined;
-function samples(section: string) {
-  seed ??= {
-    projects: catalog.list('projects').slice(0, 5).map(item => ({ id: item.slug, title: item.title, body: item.summary, ward: item.ward ?? '', category: item.category, status: 'Published', date: item.date || '2026-11-20', details: { 'project-status': item.status || '', source: item.source.url || '' } })),
-    content: [{ id: 'example-quarterly-notice', title: 'Example quarterly community notice', body: 'Invite residents to review the ward development archive and share priorities.', ward: 'mautuma', category: 'Announcement', status: 'Draft', date: '2026-11-20' }],
-    team: [{ id: 'role-case', title: 'Example case coordinator', body: 'Can review and assign incoming cases.', ward: '', category: 'Case worker', status: 'Active', date: '2026-11-20' }],
-  };
-  return seed[section] ?? [];
+function publishedProjects(): WorkflowItem[] {
+  return catalog.list('projects').map(item => ({
+    id: item.slug, title: item.title, body: item.summary, ward: item.ward ?? '',
+    category: item.category, status: 'Published', date: item.date || '',
+    details: { 'project-status': item.status || '', source: item.source.url || '' },
+  }));
 }
 export function RecordDesk({ section }: { section: string }) {
   const config = configs[section];
   const state = useSimulation();
   const [active, setActive] = useState('');
   const rows = state.items[config.bucket] ?? [];
-  const records = [...rows, ...samples(section).filter(sample => !rows.some(row => row.id === sample.id))];
+  const records = section === 'projects'
+    ? [...rows, ...publishedProjects().filter(project => !rows.some(row => row.id === project.id))]
+    : rows;
   const entry = records.find(record => record.id === active);
   const responses = state.items['consultation response'] ?? [];
   return <div className="flow">

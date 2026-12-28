@@ -8,9 +8,9 @@ import { Translate } from './preferences';
 import { tenant, constituencySource, countySource } from '@/lib/tenant';
 import { directories, isDirectory, publicPages } from '@/lib/routes';
 import { catalog } from '@/services/catalog';
-import { prices, references, officialBursary } from '@/data/resources';
-import { formatDate, money } from '@/lib/format';
-import { AdEstimate, CorrectionIntake, IssueMetrics, UssdSimulator } from '@/components/utilities';
+import { references, officialBursary } from '@/data/resources';
+import { money } from '@/lib/format';
+import { AdInquiry, CorrectionIntake, IssueMetrics, UssdSimulator } from '@/components/utilities';
 import { CaseTracker, IntakeForm, ReportForm } from '@/components/engagement';
 import { LocalAnnouncements } from './editors';
 import { PrivacyCenter, SignIn } from '@/components/resident';
@@ -66,7 +66,7 @@ function DirectoryPage({ kind }: { kind: keyof typeof directories }) {
     {kind === 'alerts' && !catalog.list('alerts').some(item => item.trust !== 'Demo data' && item.status !== 'Archived') &&
       <p className="notice"><Translate>No active notices at the moment.</Translate></p>}
     {(kind === 'news' || kind === 'alerts') && <LocalAnnouncements />}
-    {kind === 'marketplace' && <p className="notice">These are sample listings. Inspect goods and verify ownership before paying in a live transaction.</p>}
+    {kind === 'marketplace' && <p className="notice">Inspect goods and verify ownership before paying in a live transaction.</p>}
     <Browse kind={kind} />
   </div></>;
 }
@@ -89,16 +89,13 @@ function Education() {
 function Agriculture() {
   return <SectionTabs name="Farming" topics={[
     { id: 'prices', label: 'Local market prices', short: 'Prices', content:
-      <section className="panel flow"><h2><Translate>Local market prices</Translate></h2><div className="data-table"><table><caption>Demo data · Illustrative prices from a sample market survey</caption>
-      <thead><tr>{['Product', 'Market', 'Price', 'Recorded', 'Source'].map(header => <th key={header} scope="col">{header}</th>)}</tr></thead>
-      <tbody>{prices.map(row => <tr key={row.product}><th scope="row">{row.product}</th><td>{row.market}</td><td>{money(row.price)} / {row.unit}</td><td>{formatDate(row.date)}{row.date < '2026-11-01' && <><br/><span className="status" data-tone="warm">Example · Outdated</span></>}</td><td>Sample survey</td></tr>)}</tbody>
-    </table></div></section> },
+      <section className="panel flow"><h2><Translate>Local market prices</Translate></h2><p>No local market prices have been published yet. Confirm prices and units with the seller before buying.</p></section> },
     { id: 'training', label: 'Farm training and attachments', short: 'Training', content:
       <section><SectionHeading title="Farm training and attachments" href="/opportunities/" link="All opportunities" /><ResourceGrid items={catalog.list('opportunities').filter(item => item.keywords?.includes('Agriculture') || item.category === 'Agriculture')} /></section> },
     { id: 'supplies', label: 'Supplies and markets', short: 'Supplies', content:
       <section className="grid">{[
       panel('Agrovets and farm supplies', 'Browse the directory for seeds, feeds and equipment.', 'Find an agrovet', '/businesses/?category=Agrovet'),
-      panel('Livestock and produce', 'Compare the example listings and inspect items before payment.', 'Open the marketplace', '/marketplace/'),
+      panel('Livestock and produce', 'Compare listings and inspect items before payment.', 'Open the marketplace', '/marketplace/'),
       panel('Agricultural extension', 'Use the county website for published contacts and agricultural programmes.', 'County Government of Kakamega', 'https://kakamega.go.ke/'),
     ]}</section> },
   ]} />;
@@ -133,7 +130,7 @@ function Ledger({ all = false }: { all?: boolean }) {
         <tbody>{projects.filter(item => item.price !== undefined).map(item => <tr key={item.slug}><th scope="row"><Link className="text-link" href={'/projects/' + item.slug + '/'}>{item.title}</Link></th><td>{money(item.price!)}</td></tr>)}</tbody>
       </table></div>
     </section>
-    {all && <div className="grid two"><BarChart name="Directory coverage" rows={(['schools', 'opportunities', 'businesses', 'events'] as const).map(kind => [directories[kind].title, total.filter(item => item.kind === kind).length])} />{panel('Community reports', 'See anonymized figures from the demonstration workflow.', 'Open community issues', '/community/issues/')}</div>}
+    {all && <div className="grid two"><BarChart name="Directory coverage" rows={(['schools', 'opportunities', 'businesses', 'events'] as const).map(kind => [directories[kind].title, total.filter(item => item.kind === kind).length])} />{panel('Community reports', 'See report counts from this browser.', 'Open community issues', '/community/issues/')}</div>}
     <div className="button-row"><Link className="btn" href="/projects/">Browse projects</Link><Link className="quiet-button" href="/sources/">Data sources</Link><Link className="quiet-button" href={all ? '/data/projects/' : '/reports/state-of-lugari/'}>{all ? 'Project records' : 'Annual report'}</Link></div>
   </>;
 }
@@ -154,9 +151,9 @@ function Community({ sports = false }: { sports?: boolean }) {
   const stories = catalog.list('news').filter(item => !sports || item.category === 'Sports');
   return <>
     <section><SectionHeading title={sports ? 'Lugari sports archive' : 'Local stories'} href="/news/" link="All updates" /><ResourceGrid items={stories} /></section>
-    {sports ? <section className="panel flow"><h2>Community fixtures</h2><p className="notice">The fixture below is demonstration data. Check published organisers’ notices for live fixtures.</p><ResourceGrid items={catalog.list('events').filter(item => item.category === 'Sports')} /></section> : <div className="grid two">
+    {sports ? <section className="panel flow"><h2>Community fixtures</h2><p className="notice">Check published organisers’ notices for live fixtures.</p><ResourceGrid items={catalog.list('events').filter(item => item.category === 'Sports')} /></section> : <div className="grid two">
       {panel('Lugari’s six wards', 'Read about the constituency and its wards in the official directory, or explore the ward pages for community information.', 'Explore wards', '/wards/')}
-      {panel('Sports and youth activities', 'See archived community sports coverage and example fixtures.', 'Sports in Lugari', '/sports/')}
+      {panel('Sports and youth activities', 'See archived community sports coverage and fixtures.', 'Sports in Lugari', '/sports/')}
     </div>}
   </>;
 }
@@ -165,19 +162,18 @@ function DataSources() {
     <div className="grid">{[
       panel('Official source', 'The record links to a public institution’s published material. Check the publication date and scope.'),
       panel('Source reported', 'The record is based on a named publication or photo update. The status describes what was publicly reported at the time.'),
-      panel('Demo data', 'Illustrative entries show how a feature works. They are marked with this label and should be used with sample details only.'),
     ]}</div></>;
 }
 function AnnualReport() {
-  return <><p className="notice">2026 demonstration edition · An overview of the platform’s directory and archived sources.</p>
+  return <><p className="notice">An overview of the platform’s directory and archived sources.</p>
     <div className="grid">{[
       panel('Education', 'Explore sourced school profiles and the guide to official bursary information.', 'Bursaries and education', '/education/'),
       panel('Development', 'View selected infrastructure records and photos with dated sources.', 'Project records', '/data/projects/'),
-      panel('Work and training', 'Explore model listings and how application deadlines will appear.', 'Opportunities', '/opportunities/'),
+      panel('Work and training', 'Check eligibility and application deadlines.', 'Opportunities', '/opportunities/'),
       panel('Local economy', 'Browse business and farm listings in the directory.', 'Agriculture', '/agriculture/'),
       panel('Youth and community', 'Read about community sports and public participation.', 'Sports', '/sports/'),
-      panel('Community concerns', 'View anonymized demo report counts and resolution status.', 'Community issues', '/community/issues/'),
-    ]}</div><a className="btn" href="/state-of-lugari-2026.txt" download>Download sample report</a></>;
+      panel('Community concerns', 'View local report counts and resolution status.', 'Community issues', '/community/issues/'),
+    ]}</div><a className="btn" href="/state-of-lugari-2026.txt" download>Download overview</a></>;
 }
 function ExtraContent({ path }: { path: string }): ReactNode {
   switch (path) {
@@ -185,7 +181,6 @@ function ExtraContent({ path }: { path: string }): ReactNode {
     case 'jobs': return <Browse kind="opportunities" fixedCategory="Job" />;
     case 'report': return <><Link className="text-link" href="/report/status/"><Translate>Track an existing report</Translate></Link><ReportForm /></>;
     case 'report/status': return <CaseTracker />;
-    case 'report/status/LUG-84721': return <CaseTracker sample />;
     case 'community/issues': return <IssueMetrics />;
     case 'community/culture': return <Community />;
     case 'sports': return <Community sports />;
@@ -194,13 +189,13 @@ function ExtraContent({ path }: { path: string }): ReactNode {
     case 'data': return <Ledger all />;
     case 'data/projects': return <Ledger />;
     case 'access/ussd': return <UssdSimulator />;
-    case 'advertise': return <><div className="grid">{[panel('Directory listing', 'Help residents discover a service by name, category or ward.'), panel('Featured placement', 'Highlight an offer on the homepage or directory with a visible Sponsored label.'), panel('Opt-in messages', 'Estimate ward or interest reach for SMS and WhatsApp campaigns.') ]}</div><p className="notice"><TrustBadge trust="Sponsored" /> Paid placements use a visible disclosure. Estimates below use demo pricing and audience counts.</p><AdEstimate /></>;
+    case 'advertise': return <><div className="grid">{[panel('Directory listing', 'Help residents discover a service by name, category or ward.'), panel('Featured placement', 'Highlight an offer on the homepage or directory with a visible Sponsored label.'), panel('Opt-in messages', 'Ask about targeting by ward or interest for SMS and WhatsApp campaigns.') ]}</div><p className="notice"><TrustBadge trust="Sponsored" /> Paid placements use a visible disclosure. Ask about availability and pricing before booking.</p><AdInquiry /></>;
     case 'appointments': return <><p className="notice">Appointment requests are simulated. For a real appointment, contact the office directly.</p><IntakeForm bucket="appointment" label="Request an appointment" /><Link className="text-link" href="/leadership/">Find public office information</Link></>;
     case 'corrections': return <><div className="panel flow-tight"><h2>Public correction log</h2><p className="muted">No published corrections are recorded in this directory.</p></div><CorrectionIntake /></>;
     case 'sources': return <DataSources />;
     case 'privacy': return <PrivacyCenter />;
     case 'reports/state-of-lugari': return <AnnualReport />;
-    case 'live': return <><div className="panel flow"><Radio size={26}/><h2>No live broadcast now</h2><p>See the public calendar for sample sessions and meeting times.</p><Link className="btn" href="/events/">Open events</Link></div><SectionHeading title="Previous community coverage" /><ResourceGrid items={catalog.list('news').filter(item => item.category === 'Sports')} /></>;
+    case 'live': return <><div className="panel flow"><Radio size={26}/><h2>No live broadcast now</h2><p>See the public calendar for sessions and meeting times.</p><Link className="btn" href="/events/">Open events</Link></div><SectionHeading title="Previous community coverage" /><ResourceGrid items={catalog.list('news').filter(item => item.category === 'Sports')} /></>;
     case 'offline': return <div className="panel flow"><WifiOff size={28} /><h2>Check your connection</h2><Link className="btn" href="/">Try the homepage</Link></div>;
     case 'sign-in': return <SignIn />;
     case 'register': return <SignIn registration />;
@@ -211,7 +206,7 @@ function ExtraContent({ path }: { path: string }): ReactNode {
       panel('For institutions', 'Try handling resident reports and publishing ward notices in the demo.', 'Demo workspaces', '/sign-in/'),
     ]}</div>;
     case 'terms': return <div className="grid two">{[
-      panel('Responsibility for public information', 'Use the dated source links to confirm official deadlines, eligibility and decisions. Example records are marked in the directory.', 'Data sources', '/sources/'),
+      panel('Responsibility for public information', 'Use the dated source links to confirm official deadlines, eligibility and decisions.', 'Data sources', '/sources/'),
       panel('Community submissions', 'Describe what you witnessed and leave out names or other private details. Content may require review before publication.', 'Privacy centre', '/privacy/'),
       panel('Local listings', 'Verify sellers, availability and terms directly before you make a decision or payment. The platform handles no payments.', 'Marketplace', '/marketplace/'),
       panel('Changes and corrections', 'Use the corrections form to share a source that supports a change.', 'Corrections', '/corrections/'),
@@ -228,6 +223,6 @@ export function PublicPage({ path }: { path: string }) {
   const [title, intro] = publicPages[path];
   const CategoryPage = path === 'services' ? Services : path === 'education' ? Education : path === 'agriculture' ? Agriculture : null;
   if (CategoryPage) return <><PageHeading title={title} intro={intro} /><CategoryPage /></>;
-  const narrow = ['report', 'report/status', 'report/status/LUG-84721', 'privacy', 'appointments', 'corrections', 'offline'].includes(path);
+  const narrow = ['report', 'report/status', 'privacy', 'appointments', 'corrections', 'offline'].includes(path);
   return <><RelatedPages path={path} /><PageHeading title={title} intro={intro} /><div className={(narrow ? 'narrow' : 'wrap') + ' section flow'}><ExtraContent path={path} /></div></>;
 }

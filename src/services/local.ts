@@ -12,15 +12,7 @@ export interface SimulationState {
 }
 export const initial: SimulationState = {
   preferences: { theme: 'light', language: 'en', saver: false, ward: '' },
-  cases: [{
-    reference: 'LUG-84721', ward: 'mautuma', category: 'Roads', location: 'Example market approach',
-    description: 'Heavy rain left a blocked culvert on the approach to the example market.',
-    createdAt: '2026-11-18T08:30:00+03:00', status: 'Under review', priority: 'Normal', attachmentCount: 0,
-    updates: [
-      { status: 'Under review', date: '2026-11-19T10:00:00+03:00', response: 'The demo institution is checking the reported drainage issue.' },
-      { status: 'Received', date: '2026-11-18T08:30:00+03:00', response: 'This example report was recorded in the demonstration workspace.' },
-    ],
-  }], saved: [], recent: [], subscriptions: { channels: [], topics: [], marketing: false },
+  cases: [], saved: [], recent: [], subscriptions: { channels: [], topics: [], marketing: false },
   campaigns: [], audit: [], items: {}, decisions: {}, read: [], responses: [], reminders: [],
 };
 export const storageKey = 'lugari-platform:v1';
@@ -36,6 +28,9 @@ function snapshot(): SimulationState {
     if (cachedRaw === raw) return cachedState;
     cachedRaw = raw;
     cachedState = raw ? { ...initial, ...JSON.parse(raw) } : initial;
+    // Older browsers stored a built-in case alongside residents' reports.
+    cachedState.cases = cachedState.cases.filter(report =>
+      report.reference !== 'LUG-84721' || report.createdAt !== '2026-11-18T08:30:00+03:00');
     return cachedState;
   } catch {
     return initial;
