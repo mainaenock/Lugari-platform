@@ -29,7 +29,7 @@ async function savePages(cache) {
 async function install() {
   const cache = await caches.open(cacheName);
   try {
-    await cache.addAll(OFFLINE_BUILD.assets);
+    await cache.addAll(OFFLINE_BUILD.assets.map(path => new Request(path, { cache: 'reload' })));
     await savePages(cache);
   } catch (error) {
     await caches.delete(cacheName);
@@ -38,7 +38,8 @@ async function install() {
 }
 
 self.addEventListener('install', event => {
-  event.waitUntil(install());
+  // Activate only once the entire directory is saved, even with a preview tab open.
+  event.waitUntil(install().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {

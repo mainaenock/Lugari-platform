@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="285" height="64" viewBox="0 0 285 64" role="img" aria-labelledby="title description">
 <title id="title">Lugari.ke</title>
-<desc id="description">A golden ear of maize with two unfolding leaves.</desc>
+<desc id="description">A white L frames a golden ear of maize on a forest green tile.</desc>
 <g id="symbol">
 <rect x="0" y="0" width="64" height="64" rx="14" fill="#174b38"/>
-<path fill="#ffce61" d="M21 20C21 13 26 8 32 8S43 13 43 20V28Q36 32 32 39Q28 32 21 28Z"/>
-<path d="M28 10V34M36 10V34M21 17H43M20 23H44M22 29H42" fill="none" stroke="#174b38" stroke-width="1.9"/>
-<path fill="#a9d685" d="M8 26Q25 29 32 43L26 52C15 48 15 35 8 26Z"/>
-<path fill="#fff9e8" d="M56 26C48 36 50 52 29 56L23 56C32 50 32 31 56 26Z"/>
+<path d="M19.5 15.5v20a13 13 0 0 0 13 13H49" fill="none" stroke="#fff9e8" stroke-width="7.5" stroke-linecap="round"/>
+<path fill="#ffce61" d="M32.5 23V18a7 7 0 0 1 14 0v5Q42 25 39.5 31Q37 25 32.5 23Z"/>
+<path d="M37 12.5V27M42 12.5V27M32 17H47M32 22H47" fill="none" stroke="#174b38" stroke-width="1.45"/>
+<path fill="#a9d685" d="M26 22Q34 24 38.5 33L34 39C28 35 30 28 26 22Z"/>
+<path fill="#f5cc71" d="M53.5 22C49 29 51 41 35 41C40 36 40 26 53.5 22Z"/>
 </g>
 <g id="wordmark">
 <path d="M160 0V1440H432V254H1052V0Z" transform="translate(80 43.04) scale(0.023 -0.023)" fill="#122e24"/>
