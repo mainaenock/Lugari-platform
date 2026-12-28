@@ -1,18 +1,22 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import './owner.css';
 import Link from './link';
 import { projects } from '@/data/projects';
 import { tenant, wardName } from '@/lib/tenant';
 import { send } from '@/services/community';
-import { ShieldCheck, Search, Users, ClipboardCheck, History } from 'lucide-react';
+import { ShieldCheck, Search, Users, ClipboardCheck, History, LayoutGrid, Megaphone, Flag, ExternalLink, LogOut, ArrowRight, MessageSquare, Menu, X, FolderKanban, UserRoundCheck, LockKeyhole } from 'lucide-react';
 
 type Person = {
   resident:number; name:string; phone:string; email:string; kind:string; role:string; ward:string; sms:number;
   lastLogin:number; requested:number; wanted:string; note:string; project:string; assigned:string;
   event:string; eventId:number; created:number;
 };
-type Directory = {queues:{ads:number;reports:number};results:Person[]; total:number; counts:{total:number;pending:number;special:number;sms:number}};
+
+
+type Month={month:string; registrations:number; logins:number};
+type Directory = {ownerEmail:string;trend?:Month[];types?:{kind:string;amount:number}[];queues:{ads:number;reports:number};results:Person[]; total:number; counts:{total:number;pending:number;special:number;sms:number}};
 const labels:Record<string,string>={resident:'Resident',business:'Business owner',employer:'Employer',incomplete:'Profile incomplete'};
 const projectName=(slug:string)=>projects.find(p=>p.slug===slug)?.title || slug;
 const date=(time:number)=>time?new Date(time).toLocaleString('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'medium',timeStyle:'short'}):'No recorded sign-in';
@@ -51,7 +55,7 @@ export default function Owner() {
   return <div className="wrap section"><div className="panel flow account-form">
     <span className="action-icon"><ShieldCheck/></span>
     <h1>Super admin</h1>
-    {mode==='loading' ? !error && <p>Checking access…</p> :
+    {mode==='loading' ? !error && <p>Checking accessâ€¦</p> :
       <form className="flow" method="post" onSubmit={authenticate}>
         <p>{setup?'Create your owner password.':'Sign in with the owner email and password.'}</p>
         <label className="field">Email<input type="email" name="email" required autoComplete="username"/></label>
@@ -64,7 +68,7 @@ export default function Owner() {
 }
 
 function Dashboard({exit}:{exit:()=>void}) {
-  const [tab,setTab]=useState('People');
+  const [tab,setTab]=useState('Overview');
   const [filters,setFilters]=useState(initialFilters);
   const [directory,setDirectory]=useState<Directory>();
   const [selected,setSelected]=useState<Person>();
@@ -77,7 +81,7 @@ function Dashboard({exit}:{exit:()=>void}) {
     let current=true;
     async function load(){
       try {
-        const result=await send({action:'directory',...filters,history:Number(tab==='Activity'),pending:Number(tab==='Requests')}) as Directory;
+        const result=await send({action:'directory',...filters,overview:Number(tab==='Overview'),history:Number(tab==='Activity'),pending:Number(tab==='Requests')}) as Directory;
         if(current){setDirectory(result);setError('');}
       }catch(err){
         if(current){setDirectory(undefined);setSelected(undefined);setError(errorText(err));}
@@ -104,17 +108,50 @@ function Dashboard({exit}:{exit:()=>void}) {
     setSelected(undefined);setNotice('');setDirectory(undefined);
     setFilters({...filters,offset:0,...patch});
   }
-  const counts=directory?.counts;
-  return <div className="wrap section flow owner">
-    <div className="split"><div><p className="eyebrow">Super admin</p><h1>Account management</h1></div>
-      <button className="quiet-button" disabled={busy} onClick={()=>act({action:'logout'})}>Sign out</button></div>
-    <div className="metric-grid">{[['Accounts',counts?.total],['Awaiting review',counts?.pending],['MP or Project',counts?.special],['SMS opt-ins',counts?.sms]].map(([label,value])=>
-      <div key={label} className="panel flow-tight"><strong className="text-2xl">{value??'—'}</strong><p>{label}</p></div>)}</div>
-    <div className="button-row"><Link className="text-link" href="/admin/ads/">Review advertisements ({directory?.queues.ads??'…'})</Link><Link className="text-link" href="/community/">Community reports ({directory?.queues.reports??'…'})</Link></div>
-    <div className="button-row">{['People','Requests','Activity'].map((label,i)=>{
-      const Icon=[Users,ClipboardCheck,History][i];
-      return <button className={tab===label?'btn':'quiet-button'} aria-pressed={tab===label} key={label} onClick={()=>{setTab(label);change(initialFilters);}}><Icon size={18}/>{label}</button>;
-    })}</div>
+  const [menu,setMenu]=useState(false);
+  const [query,setQuery]=useState('');
+  function navigate(page:string,patch:Partial<typeof filters>={}){
+    setTab(page);change({...initialFilters,...patch});setMenu(false);setQuery('');setError('');
+    window.scrollTo(0,0);
+  }
+  const overview=tab==='Overview';
+  const pages=[
+    {name:'Overview',icon:LayoutGrid,description:'Monitor accounts, access requests and community activity.'},
+    {name:'People',icon:Users,description:'Find residents, manage roles and assign projects.'},
+    {name:'Requests',icon:ClipboardCheck,description:'Verify MP and project access before approving a request.'},
+    {name:'Activity',icon:History,description:'Review account activity and access decisions.'}
+  ];
+  return <div className="owner">
+    <aside className={menu?'oa-open':''} id="oa-menu">
+      <div className="oa-brand"><span/><div>Lugari.ke<small>Admin workspace</small></div></div>
+      <nav aria-label="Workspace">
+        <h3>Workspace</h3>
+        {pages.map(({name,icon:Icon})=><button key={name} aria-current={tab===name?'page':undefined} onClick={()=>navigate(name)}><Icon/>{name}</button>)}
+        <Link href="/admin/ads/"><Megaphone/>Advertisements <b>{directory?.queues.ads}</b></Link>
+        <Link href="/community/"><Flag/>Reports <b>{directory?.queues.reports}</b></Link>
+        <h3>Your website</h3>
+        <Link href="/"><ExternalLink/>View website</Link>
+        <Link href="/projects/"><FolderKanban/>Projects</Link>
+      </nav>
+      <button className="oa-out" disabled={busy} onClick={()=>act({action:'logout'})}><LogOut size={17}/>Sign out</button>
+      <small><LockKeyhole size={13}/>Protected admin workspace</small>
+    </aside>
+    <div className="oa-main">
+      <header>
+        <button className="oa-toggle" aria-controls="oa-menu" aria-expanded={menu} aria-label="Workspace menu" onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button>
+        <form onSubmit={e=>{e.preventDefault();navigate('People',{search:query.trim()});}}>
+          <Search size={20}/><input type="search" value={query} onChange={e=>setQuery(e.target.value)} aria-label="Search accounts" placeholder="Find a person…"/>
+        </form>
+        <Link href="/">View website <ExternalLink size={16}/></Link>
+        <div className="oa-profile"><b>M</b><div>Super admin<small>{directory?.ownerEmail}</small></div></div>
+      </header>
+      <div className="oa-content">
+        <div className="oa-crumb"><button onClick={()=>navigate('Overview')}>Workspace</button> / <span>{tab}</span></div>
+        <div className="split oa-heading"><div><h1>{overview?'Dashboard':tab}</h1><p>{pages.find(p=>p.name===tab)?.description}</p></div>
+          {overview && <button className="btn" onClick={()=>navigate('Requests')}><ClipboardCheck size={17}/>Review requests</button>}
+        </div>
+        {error && <p role="alert" className="error">{error}</p>}
+        {overview ? <Overview directory={directory} navigate={navigate}/> :
     <div className="panel flow">
       <form className="owner-filters" onSubmit={e=>e.preventDefault()}>
         <label className="field"><span><Search className="inline" size={16}/> Find a person</span><input type="search" placeholder="Name, phone, email or #" value={filters.search} onChange={e=>change({search:e.target.value})}/></label>
@@ -124,9 +161,8 @@ function Dashboard({exit}:{exit:()=>void}) {
         <button type="button" className="quiet-button" onClick={()=>change(initialFilters)}>Reset</button>
       </form>
       {notice && <p className="success" role="status">{notice}</p>}
-      {error && <p role="alert" className="error">{error}</p>}
       {selected && <Review key={selected.resident} person={selected} busy={busy} act={act} close={()=>setSelected(undefined)}/>}
-      {!directory ? !error && <p role="status">Loading…</p> : <>
+      {!directory ? !error && <p role="status">Loadingâ€¦</p> : <>
         <div className="split"><h2>{tab} ({directory.total})</h2><small>Times shown in East Africa Time</small></div>
         {history && <p className="small muted">Registrations, sign-ins, failed attempts for known accounts and access decisions since tracking began.</p>}
         {!directory.results.length ? <p>No matching records.</p> :
@@ -140,6 +176,8 @@ function Dashboard({exit}:{exit:()=>void}) {
           </tr>)}</tbody></table></div>}
         {directory.total>30 && <div className="button-row"><button className="quiet-button" disabled={!filters.offset} onClick={()=>change({offset:filters.offset-30})}>Previous</button><span>Page {filters.offset/30+1}</span><button disabled={filters.offset+30>=directory.total} className="quiet-button" onClick={()=>change({offset:filters.offset+30})}>Next</button></div>}
       </>}
+    </div>}
+      </div>
     </div>
   </div>;
 }
@@ -154,8 +192,8 @@ function Review({person:p,busy,act,close}:{person:Person;busy:boolean;act:Decisi
     const verified=Number(new FormData(e.currentTarget).has('verified'));
     void act({...base,role,project,verified});
   }}>
-    <div className="split"><h2 id="review-access" tabIndex={-1}>{p.name} · #{p.resident}</h2><button className="quiet-button" type="button" onClick={close}>Close</button></div>
-    <p>{p.phone} · {p.email||'No email'} · {wardName(p.ward)} · {labels[p.kind]}</p>
+    <div className="split"><h2 id="review-access" tabIndex={-1}>{p.name} Â· #{p.resident}</h2><button className="quiet-button" type="button" onClick={close}>Close</button></div>
+    <p>{p.phone} Â· {p.email||'No email'} Â· {wardName(p.ward)} Â· {labels[p.kind]}</p>
     <p>Current access: {p.role} {p.assigned?.split(',').map(projectName).join(', ')}</p>
     {p.assigned?.split(',').map(slug=><div className="split" key={slug}><span>{projectName(slug)}</span>
       <button type="button" className="quiet-button" disabled={busy} onClick={()=>act({...base,role:'Unassign',project:slug})}>Remove assignment</button></div>)}
@@ -169,11 +207,69 @@ function Review({person:p,busy,act,close}:{person:Person;busy:boolean;act:Decisi
       </select></label>}
     </div>
     <p>{role==='MP'?'MP can moderate, review listings and publish announcements. This removes any project assignments.':role==='User'?'User removes all MP and project permissions. The public account type stays the same.':'Project allows progress updates on the selected project. Existing projects are retained and MP access is removed.'}</p>
-    {role!=='User' && <label key={role+project} className="check"><input type="checkbox" required name="verified"/>I verified this person’s identity and authority for this role independently.</label>}
+    {role!=='User' && <label key={role+project} className="check"><input type="checkbox" required name="verified"/>I verified this personâ€™s identity and authority for this role independently.</label>}
     <div className="button-row">
       <button disabled={busy} className="btn">{role==='User'?'Set user access':'Approve '+role}</button>
       {p.wanted && <button type="button" disabled={busy} className="quiet-button" onClick={()=>act({...base,role:'Reject'})}>Decline request</button>}
       <button type="button" disabled={busy} className="quiet-button" onClick={()=>act({action:'end-sessions',id:p.resident})}>Sign out all devices</button>
     </div>
   </form>;
+}
+
+function Overview({directory,navigate}:{directory?:Directory;navigate:(page:string,patch?:Partial<typeof initialFilters>)=>void}) {
+  const counts=directory?.counts;
+  const months=directory?.trend??[];
+  const highest=Math.max(0,...months.flatMap(m=>[m.registrations,m.logins]));
+  const peak=Math.max(2,Math.ceil(highest/2)*2);
+  const colors=['#215c4e','#ee7355','#eab33e','#88aebe'];
+  const groups=Object.entries(labels).map(([kind,label],i)=>({
+    kind,label,color:colors[i],value:directory?.types?.find(t=>t.kind===kind)?.amount??0
+  }));
+  let end=0;
+  const stops=groups.map(g=>{
+    const start=end;
+    end+=100*g.value/(counts?.total||1);
+    return g.color+' '+start+'% '+end+'%';
+  });
+  const cards=[
+    {title:'Total accounts',value:counts?.total,hint:'Across all wards',Icon:Users},
+    {title:'Awaiting review',value:counts?.pending,hint:'Pending access requests',Icon:ClipboardCheck},
+    {title:'Special access',value:counts?.special,hint:'MP and project accounts',Icon:UserRoundCheck},
+    {title:'SMS opt-ins',value:counts?.sms,hint:'Agreed to receive texts',Icon:MessageSquare}
+  ];
+  return <>
+    <div className="oa-cards">{cards.map(({title,value,hint,Icon})=>
+      <div className="oa-card" key={title}><div>{title}<span><Icon size={18}/></span></div><strong>{value??'—'}</strong><small>{hint}</small></div>)}</div>
+    <div className="oa-charts">
+      <section className="oa-card">
+        <div className="split"><h2>Account activity</h2><small className="oa-range">Last 6 months</small></div>
+        <p>New registrations and successful sign-ins</p>
+        <div className="oa-legend"><span><i style={{background:colors[1]}}/>Registrations</span><span><i style={{background:colors[0]}}/>Sign-ins</span></div>
+        <div className="oa-chart">
+          {[peak,peak/2,0].map((n,i)=><div className="oa-line" style={{top:i*50+'%'}} key={n}><span>{n}</span></div>)}
+          {months.map(m=>{
+            const label=new Date(m.month+'-01T00:00:00Z').toLocaleString('en-GB',{month:'short',timeZone:'UTC'});
+            const detail=m.month+' · '+m.registrations+' registrations · '+m.logins+' sign-ins';
+            return <div className="oa-pair" key={m.month} title={detail} role="img" aria-label={detail}>
+              {[m.registrations,m.logins].map((n,i)=><div key={i} style={{height:100*n/peak+'%',background:colors[1-i]}}>{n>0 && <b>{n}</b>}</div>)}
+              <span>{label}</span>
+            </div>;
+          })}
+          {!highest && <span className="oa-empty">{directory?'No activity in this period':'Loading activity…'}</span>}
+        </div>
+        <button className="oa-more" onClick={()=>navigate('Activity')}>View activity log <ArrowRight size={16}/></button>
+      </section>
+      <section className="oa-card">
+        <div className="split"><h2>Account types</h2><Users size={19}/></div>
+        <p>Community profiles at a glance</p>
+        <div className="oa-ring" style={{background:counts?.total?'conic-gradient('+stops.join(',')+')':'var(--border)'}}>
+          <div><strong>{counts?.total??'—'}</strong>Total accounts</div>
+        </div>
+        <div className="oa-types">{groups.map(g=><button key={g.kind} onClick={()=>navigate('People',{kind:g.kind})}>
+          <i style={{background:g.color}}/>{g.label}<b>{directory?g.value:'—'}</b>
+        </button>)}</div>
+        <button className="oa-more" onClick={()=>navigate('People')}>Manage people <ArrowRight size={16}/></button>
+      </section>
+    </div>
+  </>;
 }

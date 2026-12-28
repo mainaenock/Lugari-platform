@@ -41,6 +41,7 @@ export function initialize(sql: Query) {
   sql('CREATE TABLE IF NOT EXISTS owner(id INTEGER PRIMARY KEY CHECK(id=1), password_hash TEXT NOT NULL)');
   sql('CREATE TABLE IF NOT EXISTS activity(id INTEGER PRIMARY KEY, resident INTEGER REFERENCES residents, event TEXT, created INTEGER)');
   sql('CREATE INDEX IF NOT EXISTS person_activity ON activity(resident, id)');
+  sql('CREATE INDEX IF NOT EXISTS recent_activity ON activity(created)');
   sql(`CREATE TABLE IF NOT EXISTS access_requests(resident INTEGER PRIMARY KEY REFERENCES accounts, role TEXT, project TEXT, note TEXT, created INTEGER)`);
   sql('CREATE TABLE IF NOT EXISTS migrations_done(name TEXT PRIMARY KEY)');
   if (!sql("SELECT 1 FROM migrations_done WHERE name='owner-review'").length) {
@@ -93,11 +94,28 @@ function directory(sql:Query,data:Payload) {
   const [counts]=sql(people+`SELECT count(*) AS total,count(requested) AS pending,coalesce(sum(sms),0) AS sms,
     count(CASE WHEN role!='User' THEN 1 END) AS special FROM people`);
   const history=data.history===1;
+  const [queues]=sql("SELECT (SELECT count(*) FROM adverts WHERE status='Pending') AS ads,(SELECT count(DISTINCT entry) FROM reports) AS reports");
+  if(data.overview===1) {
+    // Align monthly buckets with the dates shown in the Kenyan activity log.
+    const eat=3*3600000;
+    const now=new Date(Date.now()+eat);
+    const months=Array.from({length:6},(_,i)=>Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-5+i,1));
+    const activity=sql<{month:string; registrations:number; logins:number}>(`
+      SELECT strftime('%Y-%m', created/1000, 'unixepoch', '+3 hours') AS month,
+        sum(event='Registration') AS registrations, sum(event='Sign-in') AS logins
+      FROM activity WHERE created>=? AND resident!=1 AND event IN ('Registration','Sign-in')
+      GROUP BY month`,months[0]-eat);
+    const trend=months.map(time=>{
+      const month=new Date(time).toISOString().slice(0,7);
+      return activity.find(row=>row.month===month) || {month,registrations:0,logins:0};
+    });
+    const types=sql("SELECT coalesce(kind,'incomplete') AS kind,count(*) AS amount FROM accounts GROUP BY 1");
+    return ok({counts,queues,trend,types,ownerEmail,results:[],total:0});
+  }
   const source=history?` FROM (SELECT p.*,l.event,l.created,l.id AS eventId FROM activity l LEFT JOIN people p ON p.resident=l.resident)`:' FROM people';
   const [count]=sql<{total:number}>(people+'SELECT count(*) AS total'+source+where,...args);
   const results=sql(people+'SELECT *'+source+where+(history?' ORDER BY eventId DESC':' ORDER BY requested DESC,resident DESC')+' LIMIT ? OFFSET ?',...args,size,offset);
-  const [queues]=sql("SELECT (SELECT count(*) FROM adverts WHERE status='Pending') AS ads,(SELECT count(DISTINCT entry) FROM reports) AS reports");
-  return ok({counts,queues,results,total:count.total});
+  return ok({counts,queues,ownerEmail,results,total:count.total});
 }
 
 export function handle(sql: Query, command: Command, setupCode: string, localSetup = false): Result {
