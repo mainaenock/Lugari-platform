@@ -97,7 +97,7 @@ function directory(sql:Query,data:Payload) {
   return ok({counts,queues,results,total:count.total});
 }
 
-export function handle(sql: Query, command: Command, setupCode: string): Result {
+export function handle(sql: Query, command: Command, setupCode: string, localSetup = false): Result {
   const { data, session, next, key, source, write } = command;
   const action = data.action;
   const ward = clean(data.ward);
@@ -129,7 +129,7 @@ export function handle(sql: Query, command: Command, setupCode: string): Result 
 
   if (!write) {
     const view = clean(data.view);
-    if (view === 'owner') return ok({admin:!!user?.admin, setup:!sql('SELECT 1 FROM owner').length});
+    if (view === 'owner') return ok({admin:!!user?.admin, codeRequired:!localSetup, setup:!sql('SELECT 1 FROM owner').length});
     if (view === 'account') return ok({account:account()});
     if (view === 'progress') return ok({updates:sql(`SELECT p.id,project,percent,note,created,r.name FROM progress p
       JOIN residents r ON p.resident=r.id WHERE project=? ORDER BY p.id DESC LIMIT 50`,project)});
@@ -183,7 +183,7 @@ export function handle(sql: Query, command: Command, setupCode: string): Result 
     const [owner] = sql<{password_hash:string}>('SELECT password_hash FROM owner WHERE id=1');
     if (command.prepare && limited('owner:' + source, 15, 600000)) return fail(429,'Try again in ten minutes.');
     if (clean(data.email).toLowerCase() !== ownerEmail) return fail(401,'Check your credentials.');
-    if (setup && (owner || setupCode.length<32 || setupCode!==command.setupCode))
+    if (setup && (owner || (!localSetup && (setupCode.length<32 || setupCode!==command.setupCode))))
       return fail(403,'Setup is unavailable or the one-time code is incorrect.');
     if (command.prepare) return ok({stored:owner?.password_hash});
     if (!next || !command.credential || (!setup && command.credential!==owner?.password_hash)) {
@@ -418,8 +418,8 @@ export async function communityAPI(request: Request, dispatch: (command: Command
     command.setupCode=clean(data.setupCode);
     delete data.setupCode;
     delete data.password;
-    if (password.trim().length<12 || new TextEncoder().encode(password).length>72)
-      return Response.json({error:'Use a password of at least 12 characters and at most 72 bytes.'},{status:400,headers});
+    if (password.trim().length<10 || new TextEncoder().encode(password).length>72)
+      return Response.json({error:'Use a password of at least 10 characters and at most 72 bytes.'},{status:400,headers});
     const lookup=await dispatch({...command,prepare:true});
     if (lookup.status!==200) return Response.json(lookup.body,{status:lookup.status,headers});
     const {stored}=lookup.body as {stored?:string};

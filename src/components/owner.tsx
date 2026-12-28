@@ -20,11 +20,13 @@ const errorText=(error:unknown)=>error instanceof Error && !(error instanceof Ty
 const initialFilters={search:'',ward:'',role:'',kind:'',offset:0};
 
 export default function Owner() {
+  const [codeRequired,setCodeRequired]=useState(true);
   const [mode,setMode]=useState('loading');
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
   useEffect(()=>{
     fetch('/api/community?view=owner',{cache:'no-store'}).then(r=>r.json()).then(result=>{
+      setCodeRequired(result.codeRequired !== false);
       setMode(result.admin?'dashboard':result.setup?'setup':'login');
     }).catch(()=>setError('Connect to the internet and reload this page.'));
   },[]);
@@ -47,11 +49,11 @@ export default function Owner() {
     <h1>Super admin</h1>
     {mode==='loading' ? !error && <p>Checking access…</p> :
       <form className="flow" method="post" onSubmit={authenticate}>
-        <p>{setup?'Set your owner password. The setup code works once.':'Sign in with the owner email and password.'}</p>
+        <p>{setup?(codeRequired?'Set your owner password. The setup code works once.':'Set your owner password for this local preview.'):'Sign in with the owner email and password.'}</p>
         <label className="field">Email<input type="email" name="email" required autoComplete="username"/></label>
-        {setup && <label className="field">Setup code<input name="setupCode" required type="password" autoComplete="off"/></label>}
-        <label className="field">{setup?'New password':'Password'}<input name="password" type="password" minLength={12} required autoComplete={setup?'new-password':'current-password'}/></label>
-        {setup && <><p className="small muted">Use at least 12 characters.</p><label className="field">Confirm password<input type="password" name="confirm" required autoComplete="new-password"/></label></>}
+        {setup && codeRequired && <label className="field">Setup code<input name="setupCode" required type="password" autoComplete="off"/></label>}
+        <label className="field">{setup?'New password':'Password'}<input name="password" type="password" minLength={10} required autoComplete={setup?'new-password':'current-password'}/></label>
+        {setup && <><p className="small muted">Use at least 10 characters.</p><label className="field">Confirm password<input type="password" name="confirm" required autoComplete="new-password"/></label></>}
         <button className="btn" disabled={busy}>{setup?'Create owner password':'Sign in'}</button>
       </form>}
     {error && <p role="alert" className="error">{error}</p>}

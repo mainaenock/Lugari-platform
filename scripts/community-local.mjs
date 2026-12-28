@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { communityAPI, handle, initialize } from '../workers/board.ts';
 
@@ -15,14 +15,10 @@ try {
   throw error;
 }
 
-const setupPath = '.wrangler/local/owner-setup.txt';
-let setupCode = process.env.LUGARI_OWNER_SETUP || '';
+const setupCode = process.env.LUGARI_OWNER_SETUP || '';
 if (process.env.LUGARI_TEST_DB === 'memory' && process.env.TEST_STAFF_CODE) {
   const { hash } = await import('bcryptjs');
   query('INSERT INTO owner VALUES(1,?)',await hash(process.env.TEST_STAFF_CODE,11));
-} else if (!setupCode && !query('SELECT id FROM owner').length && process.env.LUGARI_TEST_DB !== 'memory') {
-  if (!existsSync(setupPath)) writeFileSync(setupPath,crypto.randomUUID(),{flag:'wx',mode:0o600});
-  setupCode=readFileSync(setupPath,'utf8').trim();
 }
 
 export async function localCommunity(req, res) {
@@ -34,7 +30,11 @@ export async function localCommunity(req, res) {
     const response = await communityAPI(request, command => {
       db.exec('BEGIN IMMEDIATE');
       try {
-        const result = handle(query, command, setupCode);
+        // Only allow code-free setup directly on the loopback preview, never via a tunnel.
+        const localSetup = !setupCode && req.socket.remoteAddress === '127.0.0.1' &&
+          /^(127\.0\.0\.1|localhost):\d+$/.test(req.headers.host || '') &&
+          !req.headers.forwarded && !req.headers['x-forwarded-for'] && !req.headers['cf-connecting-ip'];
+        const result = handle(query, command, setupCode, localSetup);
         db.exec('COMMIT');
         return result;
       } catch (error) {
