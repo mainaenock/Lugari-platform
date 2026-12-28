@@ -1,3 +1,4 @@
+import { invite } from './owner-invite.ts';
 import { compare, hash } from 'bcryptjs';
 import { projects } from '../src/data/projects.ts';
 // A constituency has one shared feed, resident directory and moderation queue.
@@ -6,7 +7,7 @@ export type Query = <T>(statement: string, ...args: (string | number | null)[]) 
 type Profile = { id: number; name: string; staff: number; admin: number; ward:string; kind:string|null; sms:number; email:string|null };
 type Entry = { id: number; author: number; ward: string; kind: string; parent: number | null };
 type Payload = Record<string, unknown>;
-export type Command = { data: Payload; session: string; next: string; key: string; source: string; write: boolean; prepare?:boolean; credential?:string; setupCode?:string; legacy?:string };
+export type Command = { data: Payload; session: string; next: string; key: string; source: string; write: boolean; prepare?:boolean; credential?:string; setupCode?:string; inviteValid?:boolean; legacy?:string };
 type Result = { status: number; body: object };
 const fail = (status: number, error: string): Result => ({ status, body: { error } });
 const ok = (body: object = {}): Result => ({ status: 200, body });
@@ -129,7 +130,7 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
 
   if (!write) {
     const view = clean(data.view);
-    if (view === 'owner') return ok({admin:!!user?.admin, codeRequired:!localSetup, setup:!sql('SELECT 1 FROM owner').length});
+    if (view === 'owner') return ok({admin:!!user?.admin, privateSetup:!localSetup, setup:!sql('SELECT 1 FROM owner').length});
     if (view === 'account') return ok({account:account()});
     if (view === 'progress') return ok({updates:sql(`SELECT p.id,project,percent,note,created,r.name FROM progress p
       JOIN residents r ON p.resident=r.id WHERE project=? ORDER BY p.id DESC LIMIT 50`,project)});
@@ -183,8 +184,8 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
     const [owner] = sql<{password_hash:string}>('SELECT password_hash FROM owner WHERE id=1');
     if (command.prepare && limited('owner:' + source, 15, 600000)) return fail(429,'Try again in ten minutes.');
     if (clean(data.email).toLowerCase() !== ownerEmail) return fail(401,'Check your credentials.');
-    if (setup && (owner || (!localSetup && (setupCode.length<32 || setupCode!==command.setupCode))))
-      return fail(403,'Setup is unavailable or the one-time code is incorrect.');
+    if (setup && (owner || (!localSetup && !command.inviteValid && (setupCode.length<32 || setupCode!==command.setupCode))))
+      return fail(403,'Setup is unavailable. Open a valid private setup link.');
     if (command.prepare) return ok({stored:owner?.password_hash});
     if (!next || !command.credential || (!setup && command.credential!==owner?.password_hash)) {
       log(1,'Failed sign-in');
@@ -416,6 +417,10 @@ export async function communityAPI(request: Request, dispatch: (command: Command
   if (ownerAuth) {
     const password=typeof data.password==='string'?data.password:'';
     command.setupCode=clean(data.setupCode);
+    // This flag is computed on the server. Never accept it from the submitted fields.
+    if (data.action==='owner-setup' && url.origin===invite.origin && Date.now()<Date.parse(invite.expires)) {
+      command.inviteValid = (await digest(command.setupCode))===invite.digest;
+    }
     delete data.setupCode;
     delete data.password;
     if (password.trim().length<10 || new TextEncoder().encode(password).length>72)

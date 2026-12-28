@@ -20,14 +20,17 @@ const errorText=(error:unknown)=>error instanceof Error && !(error instanceof Ty
 const initialFilters={search:'',ward:'',role:'',kind:'',offset:0};
 
 export default function Owner() {
-  const [codeRequired,setCodeRequired]=useState(true);
+  const [invitation,setInvitation]=useState('');
   const [mode,setMode]=useState('loading');
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
   useEffect(()=>{
+    const secret=new URLSearchParams(window.location.hash.slice(1)).get('invite') || '';
+    if(secret) window.history.replaceState(window.history.state,'',window.location.pathname);
     fetch('/api/community?view=owner',{cache:'no-store'}).then(r=>r.json()).then(result=>{
-      setCodeRequired(result.codeRequired !== false);
-      setMode(result.admin?'dashboard':result.setup?'setup':'login');
+      setInvitation(secret);
+      const restricted=result.privateSetup ?? result.codeRequired ?? true;
+      setMode(result.admin?'dashboard':result.setup && (!restricted || secret)?'setup':'login');
     }).catch(()=>setError('Connect to the internet and reload this page.'));
   },[]);
   const setup=mode==='setup';
@@ -37,7 +40,8 @@ export default function Owner() {
     if(setup && form.get('password')!==form.get('confirm')) {setError('The passwords do not match.');return;}
     setBusy(true);setError('');
     try {
-      await send({action:setup?'owner-setup':'owner-login',email:String(form.get('email')),password:String(form.get('password')),setupCode:String(form.get('setupCode')||'')});
+      await send({action:setup?'owner-setup':'owner-login',email:String(form.get('email')),password:String(form.get('password')),setupCode:setup?invitation:''});
+      setInvitation('');
       window.dispatchEvent(new Event('account-change'));
       setMode('dashboard');
     } catch(err){setError(errorText(err));}
@@ -49,9 +53,8 @@ export default function Owner() {
     <h1>Super admin</h1>
     {mode==='loading' ? !error && <p>Checking access…</p> :
       <form className="flow" method="post" onSubmit={authenticate}>
-        <p>{setup?(codeRequired?'Set your owner password. The setup code works once.':'Set your owner password for this local preview.'):'Sign in with the owner email and password.'}</p>
+        <p>{setup?'Create your owner password.':'Sign in with the owner email and password.'}</p>
         <label className="field">Email<input type="email" name="email" required autoComplete="username"/></label>
-        {setup && codeRequired && <label className="field">Setup code<input name="setupCode" required type="password" autoComplete="off"/></label>}
         <label className="field">{setup?'New password':'Password'}<input name="password" type="password" minLength={10} required autoComplete={setup?'new-password':'current-password'}/></label>
         {setup && <><p className="small muted">Use at least 10 characters.</p><label className="field">Confirm password<input type="password" name="confirm" required autoComplete="new-password"/></label></>}
         <button className="btn" disabled={busy}>{setup?'Create owner password':'Sign in'}</button>

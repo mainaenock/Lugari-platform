@@ -53,7 +53,9 @@ If Chrome is already installed, set `PLAYWRIGHT_BROWSER_CHANNEL=chrome` when run
 
 ## Account setup
 
-Visit /superadmin/ directly. On the local loopback preview, enter the designated email and choose a password of at least 10 characters. To require a setup code locally, set LUGARI_OWNER_SETUP and restart the server. For a fresh Cloudflare database, configure LUGARI_OWNER_SETUP using wrangler secret put with an independent random code at least 32 characters long. Remove that secret once setup succeeds. The database accepts setup only once. Owner sessions expire after eight hours.
+Use /superadmin/ to sign in with the designated email and a password of at least 10 characters. When the owner has not been created yet, the loopback preview allows initial setup directly. The public page requires a private invitation for initial setup.
+
+On the owner's computer run `node scripts/owner-invite.mjs` to rotate the invitation. Deploy workers/owner-invite.ts with the Worker, then open .wrangler/local/open-owner-setup.html in a browser on that computer. Keep the launcher private. The invitation lasts 48 hours, works only on the designated Workers origin and cannot reset an existing owner. The browser clears the fragment before submitting the password. Only the verifier is committed. Owner sessions expire after eight hours.
 
 Public profiles cannot become the owner. Members request MP or Project access under My account. The owner verifies identity independently and approves or declines requests in the dashboard. Setting User removes all privileged access. MP can publish notices, moderate posts and review ads. Only approved Project accounts can update their assigned projects. Existing team and project grants require fresh review on migration.
 
