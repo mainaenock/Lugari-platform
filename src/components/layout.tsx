@@ -19,8 +19,8 @@ export function Brand() {
     '--brand-dark-image': 'url("' + branding.darkLogo + '")',
   } as CSSProperties : undefined;
 
-  return <Link className="brand" href="/" aria-label={tenant.shortName + ' homepage'} style={logoStyle}>
-    {branding ? <span className="brand-logo" aria-hidden="true" /> : tenant.domain}
+  return <Link className="brand" href="/" aria-label={tenant.name + ' homepage'} style={logoStyle}>
+    {branding ? <span className="brand-logo" aria-hidden="true" /> : tenant.name}
   </Link>;
 }
 
@@ -37,7 +37,7 @@ export function SearchBar({ compact = false, onSearch, initial }: { compact?: bo
   }
   return <form role="search" className={'searchbar' + (compact ? ' compact' : '')} action="/search/" onSubmit={submit}>
     <Search size={22} aria-hidden="true" />
-    <input aria-label={translate(preferences.language, 'Search Lugari')} placeholder={translate(preferences.language, 'Search Lugari…')} name="q" type="search" defaultValue={initial} maxLength={100} required />
+    <input aria-label={translate(preferences.language, 'Search The Lugarian')} placeholder={translate(preferences.language, 'Search The Lugarian…')} name="q" type="search" defaultValue={initial} maxLength={100} required />
     <button className="btn" type="submit"><Translate>Search</Translate></button>
   </form>;
 }
@@ -107,7 +107,7 @@ export function Header() {
     </div></header>
     <dialog className="dialog" ref={dialog} aria-labelledby="global-search-title" onClick={event => { if (event.target === dialog.current) close(); }}>
       <div className="dialog-inner">
-        <div className="split"><h2 id="global-search-title">{t('Search')} {tenant.shortName}</h2><button className="icon-button" type="button" onClick={close} aria-label={t('Close')}><X /></button></div>
+        <div className="split"><h2 id="global-search-title">{t('Search The Lugarian')}</h2><button className="icon-button" type="button" onClick={close} aria-label={t('Close')}><X /></button></div>
         <SearchBar compact onSearch={close} />
         <p className="eyebrow">{t(recent.length ? 'Recent searches' : 'Popular searches')}</p>
         <div className="chip-row">{(recent.length ? recent : ['Bursary', 'Teacher jobs', 'Mautuma transformer', 'Road project']).map(query => <Link className="chip" href={'/search/?q=' + encodeURIComponent(query)} onClick={close} key={query}>{query}</Link>)}</div>
@@ -125,6 +125,6 @@ export function Footer() {
       <Link href="/report/status/"><Translate>Track a report</Translate></Link>
       <Link href="/account/subscriptions/"><Translate>Ward alerts</Translate></Link>
     </div>
-    <div><h2>Lugari.ke</h2>{footerLinks.map(([label, href]) => <Link key={href} href={href}><Translate>{label}</Translate></Link>)}</div>
-  </div><div className="wrap footer-bottom"><span>© {tenant.domain}</span><AccountLink /></div></footer>;
+    <div><h2 className="brand-name"><span>The</span> Lugarian</h2>{footerLinks.map(([label, href]) => <Link key={href} href={href}><Translate>{label}</Translate></Link>)}</div>
+  </div><div className="wrap footer-bottom"><span>© {tenant.name} · {tenant.domain}</span><AccountLink /></div></footer>;
 }

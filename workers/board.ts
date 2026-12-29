@@ -59,8 +59,10 @@ export function initialize(sql: Query) {
     sql("INSERT INTO migrations_done VALUES('owner-review')");
   }
   initializeDirectory(sql);
+  // Rename only the built-in publisher. Resident names and messages are unchanged.
+  sql("UPDATE residents SET name='The Lugarian' WHERE id=1 AND key='site' AND name='Lugari.ke'");
   if (!sql('SELECT id FROM residents WHERE id=1').length) {
-    sql("INSERT INTO residents(id,name,key,staff) VALUES(1,'Lugari.ke','site',1)");
+    sql("INSERT INTO residents(id,name,key,staff) VALUES(1,'The Lugarian','site',1)");
     sql("INSERT INTO entries(author,ward,kind,title,body,created) VALUES(1,'','welcome',?,?,?)",
       'What would you improve in your ward?', 'Tell us one change you would like to see, and where. You can reply here or start a discussion in your ward group.', Date.now());
   }

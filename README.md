@@ -1,6 +1,6 @@
-# Lugari Digital Infrastructure
+# The Lugarian
 
-Lugari.ke is an independent community platform for Lugari constituency in Kakamega County, Kenya. Its public directories bring together sourced development records, ward information, schools, opportunities and local services. Its demonstration workspaces connect resident reports with institutional case management and platform moderation.
+The Lugarian is an independent community platform for Lugari constituency in Kakamega County, Kenya. Its public directories bring together sourced development records, ward information, schools, opportunities and local services. Its demonstration workspaces connect resident reports with institutional case management and platform moderation.
 
 ## Run locally
 

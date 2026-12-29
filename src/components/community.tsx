@@ -111,7 +111,7 @@ function Board({ screen, ward }: { screen: Screen; ward: string }) {
           </div>
           {writing && !account && <Composer {...actions} key={me?.id ?? 'guest'} ward={ward} notice={announce}
             done={() => setWriting(false)} />}
-          {announce && <p className="muted">{t('Only Lugari.ke staff can publish here. Announcements are read-only.')}</p>}
+          {announce && <p className="muted">{t('Only The Lugarian staff can publish here. Announcements are read-only.')}</p>}
           {page?.entries.map(entry => <Message key={entry.id} entry={entry} {...actions} />)}
           {page && !page.entries.length && <div className="empty-board">
             {announce ? <Megaphone size={34} /> : <Users size={34} />}

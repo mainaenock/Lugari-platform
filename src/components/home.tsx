@@ -8,7 +8,7 @@ import { LatestAnnouncement } from './latest-announcement';
 import { LocalAnnouncements } from '@/components/editors';
 import { catalog, resourceUrl } from '@/services/catalog';
 import { useSimulation } from '@/services/local';
-import { wardName } from '@/lib/tenant';
+import { tenant, wardName } from '@/lib/tenant';
 import type { Resource } from '@/lib/types';
 
 const shortcuts = [
@@ -46,7 +46,7 @@ export default function Home() {
   const [lead, ...more] = stories.sort(localFirst);
 
   return <>
-    <h1 className="sr-only">Lugari</h1>
+    <h1 className="sr-only">{tenant.name}</h1>
     <div className="finder"><div className="wrap">
       <SearchBar />
       <WardPicker />

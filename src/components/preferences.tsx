@@ -49,7 +49,7 @@ function OfflineStatus({ saver, edition }: { saver: boolean; edition: string }) 
     }
 
     function offline() {
-      show(workers.controller ? 'Offline · Browsing saved pages' : 'Connect to finish saving Lugari.ke');
+      show(workers.controller ? 'Offline · Browsing saved pages' : 'Connect to finish saving The Lugarian');
     }
 
     function saved() {
@@ -72,7 +72,7 @@ function OfflineStatus({ saver, edition }: { saver: boolean; edition: string }) 
 
     async function register() {
       if (!navigator.onLine) return offline();
-      show(firstSave ? 'Saving Lugari.ke for offline use…' : '');
+      show(firstSave ? 'Saving The Lugarian for offline use…' : '');
       try {
         const registration = await workers.register('/sw.js');
         if (cancelled) return;

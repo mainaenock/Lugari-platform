@@ -82,7 +82,7 @@ function Education() {
     { id: 'questions', label: 'Questions about applying', short: 'Questions', content:
       <section className="panel flow-tight"><h2><Translate>Questions about applying</Translate></h2>
       <div className="flow-tight"><h3><Translate>When is the next bursary deadline?</Translate></h3><p><Translate>Check the official intake notice or contact the constituency office. Application windows can change.</Translate></p></div>
-      <div className="flow-tight"><h3><Translate>Where do I submit documents?</Translate></h3><p><Translate>Use the process announced by the official administrator. Lugari.ke links to the form and does not collect application documents.</Translate></p></div>
+      <div className="flow-tight"><h3><Translate>Where do I submit documents?</Translate></h3><p><Translate>Use the process announced by the official administrator. The Lugarian links to the form and does not collect application documents.</Translate></p></div>
     </section> },
   ]} />;
 }

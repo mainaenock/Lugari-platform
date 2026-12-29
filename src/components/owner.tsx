@@ -123,7 +123,7 @@ function Dashboard({exit}:{exit:()=>void}) {
   ];
   return <div className="owner">
     <aside className={menu?'oa-open':''} id="oa-menu">
-      <div className="oa-brand"><span/><div>Lugari.ke<small>Admin workspace</small></div></div>
+      <div className="oa-brand"><span/><div className="brand-name"><b>The</b> Lugarian<small>Admin workspace</small></div></div>
       <nav aria-label="Workspace">
         <h3>Workspace</h3>
         {pages.map(({name,icon:Icon})=><button key={name} aria-current={tab===name?'page':undefined} onClick={()=>navigate(name)}><Icon/>{name}</button>)}

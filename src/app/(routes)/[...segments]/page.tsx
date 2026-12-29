@@ -35,7 +35,7 @@ function findPage(segments: string[]) {
     const area = first as Area;
     const section = second || (area === 'account' ? '' : 'dashboard');
     const label = privateGroups[area].find(([, slug]) => slug === section)?.[0];
-    if (label) return { type: 'workspace' as const, title: area === 'account' && !section ? 'Your Lugari account' : label, area, section, index: false, canonical };
+    if (label) return { type: 'workspace' as const, title: area === 'account' && !section ? 'Your account on The Lugarian' : label, area, section, index: false, canonical };
   }
   if (segments.length === 2 && first === 'wards') {
     const ward = tenant.wards.find(item => item.slug === second);
@@ -57,7 +57,7 @@ function findPage(segments: string[]) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = findPage((await params).segments);
   if (!page) return { title: 'Page unavailable', robots: { index: false } };
-  const description = page.intro ?? 'Account workspace for Lugari Digital Infrastructure.';
+  const description = page.intro ?? 'Account workspace for The Lugarian.';
   const item = page.type === 'record' ? page.item : undefined;
   return {
     title: page.title, description, alternates: { canonical: page.canonical }, robots: { index: page.index, follow: true },

@@ -9,7 +9,7 @@ import { CookieConsent, PreferenceBridge } from '@/components/preferences';
 
 const description = 'Find development projects, jobs, bursaries, services and community updates across Lugari’s six wards.';
 export const metadata: Metadata = {
-  metadataBase: baseUrl, title: { default: tenant.domain + ' | Lugari community directory', template: '%s | ' + tenant.domain },
+  metadataBase: baseUrl, title: { default: tenant.name + ' | Lugari community directory', template: '%s | ' + tenant.name },
   description, applicationName: tenant.name, manifest: '/manifest.webmanifest',
   ...socialPreview('/', tenant.name, description, heroPhoto),
   icons: { icon: '/mark.svg', apple: '/icon-192.png' },

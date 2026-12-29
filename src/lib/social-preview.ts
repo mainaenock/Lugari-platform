@@ -13,11 +13,11 @@ export function socialPreview(path: string, title: string, description: string, 
     type: 'image/jpeg',
     width: previewWidth,
     height: previewHeight,
-    alt: photo?.alt ?? tenant.domain,
+    alt: photo?.alt ?? tenant.name,
   };
   return {
     openGraph: {
-      title, description, url: new URL(path, baseUrl), siteName: tenant.domain, locale: 'en_KE',
+      title, description, url: new URL(path, baseUrl), siteName: tenant.name, locale: 'en_KE',
       type: article ? 'article' : 'website', images: [image],
     },
     twitter: { card: 'summary_large_image', title, description, images: [image] },

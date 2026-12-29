@@ -3,7 +3,7 @@ import type { Resource } from '@/lib/types';
 
 export function StructuredBreadcrumb({ path, title, parent, item }: { path: string; title: string; parent?: { label: string; href: string }; item?: Resource }) {
   const entries = [
-    { name: tenant.shortName, item: baseUrl.href },
+    { name: tenant.name, item: baseUrl.href },
     ...(parent ? [{ name: parent.label, item: new URL(parent.href, baseUrl).href }] : []),
     { name: title, item: new URL(path, baseUrl).href },
   ];

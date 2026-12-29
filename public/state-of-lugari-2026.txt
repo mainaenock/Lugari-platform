@@ -1,7 +1,7 @@
 STATE OF LUGARI
 2026 edition
 
-Lugari.ke is an independent community platform.
+The Lugarian is an independent community platform.
 
 EDUCATION
 The directory links to the Lugari NG-CDF bursary form and historical classroom updates. Confirm current application dates with the relevant office.
@@ -15,4 +15,4 @@ Ward, events, opportunity, business, agriculture, sports and public-participatio
 SOURCES
 Lugari NG-CDF constituency profile: https://lugari.ngcdf.go.ke/about-us/
 County Government of Kakamega: https://kakamega.go.ke/constituencies/
-Project source register: https://lugari.ke/sources/
+Project source register: https://lugari.co.ke/sources/

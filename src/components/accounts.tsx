@@ -119,7 +119,7 @@ export function Profile({account:a}:{account:Account}) {
     } catch(err){setError(message(err));}
   }
   return <form className="panel flow" onSubmit={save}>
-    <h2>{t(a.kind?'Account details':'How will you use Lugari.ke?')}</h2>
+    <h2>{t(a.kind?'Account details':'How will you use The Lugarian?')}</h2>
     <fieldset className="flow-tight"><legend>{t('Account type')}</legend>
       {kinds.map(([value,label])=><label className="check" key={value}><input type="radio" name="kind" value={value} defaultChecked={a.kind===value} required/>{t(label)}</label>)}
     </fieldset>

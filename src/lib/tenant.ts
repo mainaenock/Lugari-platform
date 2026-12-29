@@ -5,7 +5,7 @@ export interface Tenant {
   wards: Ward[]; features: { marketplace: boolean; ussd: boolean; live: boolean; talent: boolean; agriculture: boolean; politicalAds: boolean };
 }
 const lugari: Tenant = {
-  id: 'lugari', name: 'Lugari Digital Infrastructure', shortName: 'Lugari', domain: 'lugari.ke',
+  id: 'lugari', name: 'The Lugarian', shortName: 'Lugari', domain: 'lugari.co.ke',
   county: 'Kakamega', country: 'Kenya',
   branding: { logo: '/brand/lugari-logo.svg', darkLogo: '/brand/lugari-logo-dark.svg' },
   wards: [

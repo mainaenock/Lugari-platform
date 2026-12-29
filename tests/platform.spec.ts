@@ -18,14 +18,14 @@ async function enterRole(page: Page, role: 'resident' | 'institution' | 'platfor
 
 test('homepage, search and keyboard navigation', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Lugari', level: 1, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'The Lugarian', level: 1, exact: true })).toBeVisible();
   await dismissConsent(page);
   await page.keyboard.press('Control+k');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await dialog.getByRole('searchbox').fill('Mautuma transformer');
   await dialog.getByRole('button', { name: 'Search', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Search Lugari' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Search The Lugarian' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Lukusi Electricity Project' })).toBeVisible();
   await page.getByRole('link', { name: 'Lukusi Electricity Project' }).click();
   await expect(page.getByRole('heading', { name: 'Project photos' })).toBeVisible();
@@ -329,7 +329,7 @@ test('a single visit saves the public directory and search for offline browsing'
   await reopened.goto('/opportunities/?category=Bursary');
   await expect(reopened.getByRole('combobox', { name: /^Category/ })).toHaveValue('Bursary');
   await reopened.goto('/about/');
-  await expect(reopened.getByRole('heading', { name: 'About Lugari.ke' })).toBeVisible();
+  await expect(reopened.getByRole('heading', { name: 'About The Lugarian' })).toBeVisible();
 
   await reopened.goto('/account/');
   await expect(reopened.getByRole('heading', { name: 'You’re offline' })).toBeVisible();

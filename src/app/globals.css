@@ -98,13 +98,15 @@ main:focus { outline: none; }
 .notices-link { gap: .5rem; color: var(--primary); font-weight: 700; min-height: 46px; }
 .text-link:hover, .notices-link:hover, .primary-nav a:hover { text-decoration: underline; text-underline-offset: .25em; }
 .brand { display: inline-flex; flex-shrink: 0; align-items: center; min-height: 44px; }
-.brand-logo { display: block; width: 9.5rem; aspect-ratio: 285 / 64; background: var(--brand-image) left center / contain no-repeat; }
+.brand-logo { display: block; width: 10.7rem; aspect-ratio: 350 / 64; background: var(--brand-image) left center / contain no-repeat; }
 [data-theme="dark"] .brand-logo, .site-footer .brand-logo { background-image: var(--brand-dark-image); }
+.site-footer h2.brand-name { color: #b8ebc8; }
+.site-footer .brand-name span { color: #ffce61; }
 .icon-button { display: inline-grid; place-items: center; min-width: 46px; min-height: 46px; color: inherit; }
 .icon-button:hover { background: var(--secondary); }
 @media (max-width: 68rem) {
   .navigation { min-height: 66px; }
-  .brand-logo { width: clamp(7rem, 34vw, 8.5rem); }
+  .brand-logo { width: clamp(7.6rem, 40vw, 9.6rem); }
   .header-actions { gap: .4rem; }
   .notices-link { font-size: .92rem; }
   .primary-nav {

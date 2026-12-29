@@ -13,9 +13,9 @@ export function CommunityAccount({ ward, login, close, complete }: {
     dialog.showModal();
     return ()=>dialog.close();
   },[]);
-  return <dialog ref={modal} className="dialog community-dialog" aria-label="Lugari account" onCancel={close}>
+  return <dialog ref={modal} className="dialog community-dialog" aria-label="The Lugarian account" onCancel={close}>
     <div className="dialog-inner">
-      <div className="split"><h2>Lugari.ke</h2><button type="button" className="icon-button" aria-label="Close" onClick={close}><X/></button></div>
+      <div className="split"><h2>The Lugarian</h2><button type="button" className="icon-button" aria-label="Close" onClick={close}><X/></button></div>
       <Credentials registration={!login} ward={ward} complete={complete}/>
     </div>
   </dialog>;
