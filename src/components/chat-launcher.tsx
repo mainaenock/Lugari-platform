@@ -72,9 +72,18 @@ export function ChatLauncher(){
 }
 function FloatingChat(){
   const {unread,me}=useInbox(false);
+  const [footerVisible,setFooterVisible]=useState(false);
+  useEffect(()=>{
+    const footer=document.querySelector('.footer-links');
+    if(!footer||!('IntersectionObserver' in window))return;
+    const observer=new IntersectionObserver(([entry])=>setFooterVisible(entry.isIntersecting));
+    observer.observe(footer);
+    return ()=>observer.disconnect();
+  },[]);
   const t=useText();
   const alerts=unread.filter(row=>!me||!row.ward||me.groups.includes(row.ward));
   const target=alerts.length===1&&alerts[0].ward?'?ward='+alerts[0].ward:'';
+  if(footerVisible)return null;
   return <Link className="chat-launch" href={'/community/'+target} aria-label={t('Open chats')+(alerts.length?' · '+t('New messages'):'')}>
     <MessagesSquare size={25}/><span aria-live="polite">{alerts.length>0&&<><b>{alerts.length}</b><em>{t('New messages')}</em></>}</span>
   </Link>;

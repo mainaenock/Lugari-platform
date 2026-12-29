@@ -13,7 +13,6 @@ test('phone signup, role selection, return sign-in and public progress', async (
   await page.getByLabel('Business owner',{exact:true}).check();
   await page.getByLabel('Employer',{exact:true}).check();
   if(process.env.PROFILE_PREVIEW){
-    await expect(page.locator('.offline-status')).toBeHidden({timeout:20000});
     const choices=page.getByRole('group',{name:'Account type'});
     await choices.evaluate(el=>el.scrollIntoView({block:'center'}));
     await choices.screenshot({path:'.wrangler/profile-options.png'});

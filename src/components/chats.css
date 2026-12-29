@@ -7,7 +7,7 @@
 @keyframes chat-toast{85%{opacity:1}100%{opacity:0;visibility:hidden}}
 @media(max-width:72rem){.chat-launch{bottom:calc(5.4rem + env(safe-area-inset-bottom));right:14px;width:50px;height:50px}}
 @media print{.chat-launch{display:none}}
-body:has(.chats) :is(.utility,.main-header,.site-footer,.offline-status){display:none}
+body:has(.chats) :is(.utility,.main-header,.site-footer){display:none}
 body:has(.chats){padding:0;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
 body:has(.chats) main{flex:1;min-height:0}
 body:has(.chats) .cookie-banner{max-height:32dvh;overflow:auto;flex:none}

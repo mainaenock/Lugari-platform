@@ -59,6 +59,7 @@ export const privateGroups = {
 } as const;
 
 export const footerLinks = [
-  ['About', '/about'], ['Data sources', '/sources'], ['Corrections', '/corrections'], ['Accessibility', '/accessibility'],
-  ['Privacy', '/privacy'], ['Terms', '/terms'], ['Advertise', '/advertise'], ['Contact', '/contact'],
+  ['My account', '/account/'], ['Report', '/report/'], ['Track report', '/report/status/'], ['Ward alerts', '/account/subscriptions/'],
+  ['About', '/about/'], ['Sources', '/sources/'], ['Privacy', '/privacy/'], ['Terms', '/terms/'],
+  ['Contact', '/contact/'], ['Advertise', '/advertise/'], ['Corrections', '/corrections/'], ['Accessibility', '/accessibility/'],
 ] as const;

@@ -117,14 +117,12 @@ export function Header() {
 }
 
 export function Footer() {
-  return <footer className="site-footer"><div className="wrap footer-grid">
-    <div><Brand /><p><Translate>An independent directory for Lugari residents in Kakamega County, Kenya.</Translate></p></div>
-    <div><h2><Translate>Resident services</Translate></h2>
-      <Link href="/account/"><Translate>My account</Translate></Link>
-      <Link href="/report/"><Translate>Report a problem</Translate></Link>
-      <Link href="/report/status/"><Translate>Track a report</Translate></Link>
-      <Link href="/account/subscriptions/"><Translate>Ward alerts</Translate></Link>
+  return <footer className="site-footer">
+    <div className="wrap footer-grid">
+      <div className="footer-brand"><Brand /><span>© {tenant.domain}</span></div>
+      <div className="footer-links">
+        {footerLinks.map(([label, href]) => <Link key={href} href={href}><Translate>{label}</Translate></Link>)}
+      </div>
     </div>
-    <div><h2 className="brand-name"><span>The</span> Lugarian</h2>{footerLinks.map(([label, href]) => <Link key={href} href={href}><Translate>{label}</Translate></Link>)}</div>
-  </div><div className="wrap footer-bottom"><span>© {tenant.name} · {tenant.domain}</span><AccountLink /></div></footer>;
+  </footer>;
 }

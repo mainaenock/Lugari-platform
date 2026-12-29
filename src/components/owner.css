@@ -1,4 +1,4 @@
-body:has(.owner) :is(.utility,.main-header,.site-footer,.offline-status){display:none}
+body:has(.owner) :is(.utility,.main-header,.site-footer){display:none}
 body:has(.owner){padding-bottom:0}
 .owner{
   --display:inherit;--oa-side:#173f36;--oa-space:clamp(20px,2.45vw,52px);

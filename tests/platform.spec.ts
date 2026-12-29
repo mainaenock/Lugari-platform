@@ -298,8 +298,15 @@ test('a single visit saves the public directory and search for offline browsing'
   const response = await request.get('/manifest.webmanifest');
   expect(response.ok()).toBeTruthy();
   expect((await response.json()).display).toBe('standalone');
+  await page.addInitScript(()=>{
+    navigator.serviceWorker.addEventListener('message',event=>{
+      if(event.data==='directory-ready')document.documentElement.dataset.cached='yes';
+    });
+  });
   await page.goto('/');
-  await expect(page.getByText('Ready to browse offline')).toBeVisible({ timeout: 45_000 });
+  await expect(page.locator('.offline-status')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-cached','yes',{timeout:45000});
+  await expect(page.locator('.offline-status')).toHaveCount(0);
   await context.setOffline(true);
 
   // Navigate from the original tab, then reopen the site without its in-memory router.
@@ -334,5 +341,24 @@ test('a single visit saves the public directory and search for offline browsing'
   await reopened.goto('/account/');
   await expect(reopened.getByRole('heading', { name: 'You’re offline' })).toBeVisible();
   await reopened.getByRole('link', { name: 'Browse Lugari offline' }).click();
-  await expect(reopened.getByRole('heading', { name: 'Lugari', exact: true })).toBeVisible();
+  await expect(reopened.getByRole('heading', { name: 'The Lugarian', exact: true })).toBeVisible();
+});
+
+test('compact footer keeps all links above mobile navigation',async({page})=>{
+  await page.goto('/');
+  await dismissConsent(page);
+  const footer=page.locator('.site-footer');
+  await expect(footer.locator('.brand-logo')).toHaveCount(1);
+  await expect(footer.locator('.footer-links a')).toHaveCount(12);
+  for(const width of [320,390,1280]){
+    await page.setViewportSize({width,height:820});
+    await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+    await expect(page.locator('.chat-launch')).toBeHidden();
+    expect(await footer.evaluate(el=>el.scrollWidth)).toBeLessThanOrEqual(width);
+    const grid=footer.locator('.footer-grid');
+    const box=await grid.boundingBox();
+    expect(box!.height).toBeLessThan(190);
+    if(width<760)expect(box!.y+box!.height).toBeLessThanOrEqual((await page.locator('.primary-nav').boundingBox())!.y);
+    if(process.env.FOOTER_PREVIEW)await footer.screenshot({path:'.wrangler/footer-'+width+'.png'});
+  }
 });
