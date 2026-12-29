@@ -1,3 +1,4 @@
+import { advertCategories, profileKinds } from '../src/lib/account-types.ts';
 import { enqueue, initializeDirectory } from './directory.ts';
 import { invite } from './owner-invite.ts';
 import { compare, hash } from 'bcryptjs';
@@ -143,7 +144,10 @@ function directory(sql:Query,data:Payload) {
     filters.push('resident IN (SELECT resident FROM members WHERE ward=?)');args.push(group);
   }
   if (role) {filters.push('role=?'); args.push(role);}
-  if (kind) {filters.push('kind=?'); args.push(kind);}
+  if(kind==='business'||kind==='employer'){
+    filters.push("kind IN (?, 'business_employer')");args.push(kind);
+  }else if(kind==='resident')filters.push("kind!='incomplete'");
+  else if(kind){filters.push('kind=?');args.push(kind.replace(/_only$/,''));}
   if (data.pending===1) filters.push('requested IS NOT NULL');
   const where=filters.length?' WHERE '+filters.join(' AND '):'';
   const people=`WITH people AS (SELECT a.resident,r.name,a.phone,a.email,a.ward,a.sms,coalesce(a.kind,'incomplete') AS kind,
@@ -197,7 +201,7 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
     if (!user) return null;
     const assigned = sql<{project:string}>('SELECT project FROM assignments WHERE resident=?', user.id).map(row => row.project);
     return { ...user, assigned,
-      ads: sql('SELECT id,title,status FROM adverts WHERE resident=? ORDER BY id DESC LIMIT 50', user.id),
+      ads: sql('SELECT id,title,status,category FROM adverts WHERE resident=? ORDER BY id DESC LIMIT 50', user.id),
       ...(user.staff ? {
         pending: sql("SELECT id,title,body,category,ward,resident FROM adverts WHERE status='Pending' ORDER BY id LIMIT 50"),
         totals: sql('SELECT ward,count(*) AS total,sum(sms) AS opted FROM accounts GROUP BY ward'),
@@ -331,7 +335,7 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
   if (action === 'profile') {
     if (user.admin) return fail(403,'Use a separate public account.');
     const kind = clean(data.kind);
-    if (!['resident','business','employer'].includes(kind) || !ward || ![0,1].includes(Number(data.sms)))
+    if (!profileKinds.includes(kind) || !ward || ![0,1].includes(Number(data.sms)))
       return fail(400, 'Choose your account type and ward.');
     const name = clean(data.name);
     if (name && (!/^[\p{L}\p{M} .’'0-9-]{2,50}$/u.test(name) || /official|lugari\s*\.?\s*ke|staff|admin|moderator|serikali|rasmi/i.test(name)))
@@ -404,10 +408,16 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
   }
   if (action === 'advertise') {
     const title = clean(data.title), body = clean(data.body);
-    if (user.kind !== 'business' && user.kind !== 'employer') return fail(403,'Choose a business or employer profile.');
-    if (!title || title.length > 100 || !body || body.length > 1200 || !ward) return fail(400,'Check the listing details.');
+    const allowed=advertCategories(user.kind);
+    // Older single-role clients did not send a category.
+    const category=clean(data.category)||(allowed.length===1?allowed[0]:'');
+    if(!allowed.length)return fail(403,'Select Business owner or Employer in your profile.');
+    if(!category)return fail(400,'Choose a business or job.');
+    if(!allowed.includes(category))return fail(403,'This profile cannot submit that type of advertisement.');
+    if (!title || title.length > 100 || !body || body.length > 1200 || !ward)
+      return fail(400,category==='businesses'?'Check your business details.':'Check the job details.');
     sql('INSERT INTO adverts(resident,category,title,body,ward,created) VALUES(?,?,?,?,?,?)',
-      user.id, user.kind === 'business' ? 'businesses' : 'jobs',title,body,ward,now);
+      user.id,category,title,body,ward,now);
     return ok();
   }
   if (action === 'review') {

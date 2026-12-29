@@ -9,11 +9,30 @@ test('phone signup, role selection, return sign-in and public progress', async (
   await page.locator('select[name=ward]').selectOption('mautuma');
   await page.locator('[name=password]').fill('A testing password');
   await page.getByRole('button',{name:'Create account'}).click();
+  await expect(page.getByLabel('Resident',{exact:true})).toBeChecked();
+  await page.getByLabel('Business owner',{exact:true}).check();
   await page.getByLabel('Employer',{exact:true}).check();
+  if(process.env.PROFILE_PREVIEW){
+    await expect(page.locator('.offline-status')).toBeHidden({timeout:20000});
+    const choices=page.getByRole('group',{name:'Account type'});
+    await choices.evaluate(el=>el.scrollIntoView({block:'center'}));
+    await choices.screenshot({path:'.wrangler/profile-options.png'});
+  }
   await page.getByRole('button',{name:'Continue'}).click();
   await expect(page.getByRole('heading',{name:'Post a job'})).toBeVisible();
+  const business=page.getByRole('form',{name:'My business'});
+  const job=page.getByRole('form',{name:'Post a job'});
+  await business.getByLabel('Your business').fill('Market hardware');
+  await business.getByLabel('Business details').fill('Tools and supplies');
+  await business.getByRole('button',{name:'Submit for review'}).click();
+  await expect(page.getByText(/Market hardware.*Pending/)).toBeVisible();
+  await job.getByLabel('Job title').fill('Shop assistant');
+  await job.getByLabel('Job details').fill('Help customers');
+  await job.getByRole('button',{name:'Submit for review'}).click();
+  await expect(page.getByText(/Shop assistant.*Pending/)).toBeVisible();
   const account=await (await page.request.get('/api/community?view=account')).json();
   expect(account.account.sms).toBe(0);
+  expect(account.account.ads.map((ad:{category:string})=>ad.category)).toEqual(['jobs','businesses']);
   await page.goto('/admin/dashboard/');
   await expect(page.getByText(/requires special access/)).toBeVisible();
   await page.goto('/account/');
@@ -23,6 +42,7 @@ test('phone signup, role selection, return sign-in and public progress', async (
   await page.getByLabel('Password').fill('A testing password');
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Post a job'})).toBeVisible();
+  await expect(business).toBeVisible();
   await page.getByText('Request MP or Project access').click();
   await page.locator('select[name=project]').selectOption('manyonyi-solar-water-project');
   await page.getByLabel('Full name and responsibility').fill('Manager of water project');

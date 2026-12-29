@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { send, useText, type Fields } from '@/services/community';
 import { setPreference } from '@/services/local';
 import { tenant, wardName } from '@/lib/tenant';
+import { advertCategories, profileKind } from '@/lib/account-types';
 import { projects } from '@/data/projects';
 
 type Ad = {id:number; title:string; body:string; ward:string; category:string; status:string; resident:number};
@@ -15,7 +16,7 @@ type Account = {
   pending:Ad[]; request?:{role:string; project:string}; decision?:{event:string};
   totals:{ward:string;total:number;opted:number}[];
 };
-const kinds = [['resident','Resident'],['business','Business owner'],['employer','Employer']];
+const options = [['business','Business owner','businesses'],['employer','Employer','jobs']];
 const title = (slug:string) => projects.find(p=>p.slug===slug)?.title;
 const message = (err:unknown) => err instanceof Error && !(err instanceof TypeError) ? err.message : 'Check your connection and try again.';
 const fields = (event:FormEvent<HTMLFormElement>) => Object.fromEntries(new FormData(event.currentTarget)) as Record<string,string>;
@@ -110,9 +111,9 @@ export function Profile({account:a}:{account:Account}) {
   const router=useRouter();
   async function save(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const values=fields(event);
+    const {business,employer,...values}=fields(event);
     try {
-      await send({...values,action:'profile',sms:values.sms?1:0});
+      await send({...values,action:'profile',kind:profileKind(!!business,!!employer),sms:values.sms?1:0});
       setPreference('ward',values.ward);
       window.dispatchEvent(new Event('account-change'));
       router.replace('/account/');
@@ -120,8 +121,13 @@ export function Profile({account:a}:{account:Account}) {
   }
   return <form className="panel flow" onSubmit={save}>
     <h2>{t(a.kind?'Account details':'How will you use The Lugarian?')}</h2>
-    <fieldset className="flow-tight"><legend>{t('Account type')}</legend>
-      {kinds.map(([value,label])=><label className="check" key={value}><input type="radio" name="kind" value={value} defaultChecked={a.kind===value} required/>{t(label)}</label>)}
+    <fieldset className="flow-tight">
+      <legend>{t('Account type')}</legend>
+      <label className="check"><input type="checkbox" checked disabled/>{t('Resident')}</label>
+      <p className="muted small">{t('Everyone is a resident. Select either or both options if they apply to you.')}</p>
+      {options.map(([value,label,category])=><label className="check" key={value}>
+        <input type="checkbox" name={value} defaultChecked={advertCategories(a.kind).includes(category)}/>{t(label)}
+      </label>)}
     </fieldset>
     <p className="muted small">{t('Business owners can advertise services. Employers can post jobs. You can change this later.')}</p>
     <details open={!!a.kind} className="flow-tight">
@@ -137,6 +143,9 @@ export function Profile({account:a}:{account:Account}) {
 }
 
 export function AccountTools({account:a}:{account:Account}) {
+  const t=useText();
+  const categories=advertCategories(a.kind);
+  const roles=[t('Resident'),...options.filter(([, ,category])=>categories.includes(category)).map(([,label])=>t(label))];
   const [status,setStatus]=useState('');
   const [busy,setBusy]=useState(false);
   async function run(data:Fields,form?:HTMLFormElement) {
@@ -158,7 +167,7 @@ export function AccountTools({account:a}:{account:Account}) {
   return <>
     <section className="panel flow-tight">
       <div className="split"><h2>{a.name}</h2><span className="status">Account #{a.id}</span></div>
-      {!a.admin && <p>{kinds.find(([k])=>k===a.kind)?.[1]} · {wardName(a.ward)} · {a.sms?'Ward SMS enabled':'Ward SMS off'}</p>}
+      {!a.admin && <p>{roles.join(' · ')} · {wardName(a.ward)} · {a.sms?'Ward SMS enabled':'Ward SMS off'}</p>}
       <div className="button-row">{!a.admin && <Link className="text-link" href="/account/settings/">Edit profile</Link>}
         {!!a.staff && <Link className="text-link" href="/portal/dashboard/">Team workspace</Link>}
         {!!a.admin && <Link className="text-link" href="/admin/dashboard/">Administration</Link>}
@@ -199,15 +208,24 @@ export function AccountTools({account:a}:{account:Account}) {
         </article>)}
       </section>
     </>}
-    {!a.admin && a.kind!=='resident' && <form className="panel flow" onSubmit={e=>submit(e,'advertise')}>
-      <h2>{a.kind==='business'?'Advertise a business':'Post a job'}</h2>
-      <label className="field">Listing title<input name="title" required maxLength={100}/></label>
-      <label className="field">Ward<select name="ward" defaultValue={a.ward}><WardOptions/></select></label>
-      <label className="field">Public details<textarea name="body" maxLength={1200} required placeholder="Describe the offer and how people can reach you."/></label>
-      <p>After review, the listing will appear in <Link className="text-link" href={a.kind==='business'?'/businesses/':'/jobs/'}>{a.kind==='business'?'Businesses':'Jobs'}</Link>. Only include contact details you want to publish.</p>
-      <button disabled={busy} className="btn">Submit for review</button>
-    </form>}
-    {a.ads.map(ad=><p key={ad.id}>{ad.title} · {ad.status}</p>)}
+    {!a.admin && categories.map(category=>{
+      const business=category==='businesses';
+      const heading=t(business?'My business':'Post a job');
+      return <form key={category} className="panel flow" aria-label={heading} onSubmit={e=>submit(e,'advertise')}>
+        <h2>{heading}</h2>
+        <input type="hidden" name="category" value={category}/>
+        <label className="field">{t(business?'Your business':'Job title')}
+          <input name="title" required maxLength={100} placeholder={t(business?'Enter your business name':'Enter the job title')}/>
+        </label>
+        <label className="field">{t('Ward')}<select name="ward" defaultValue={a.ward}><WardOptions/></select></label>
+        <label className="field">{t(business?'Business details':'Job details')}
+          <textarea name="body" maxLength={1200} required placeholder={t(business?'Describe what you offer and how customers can reach you.':'Describe the work and how to apply.')}/>
+        </label>
+        <p>{t('Once approved, this will appear in')} <Link className="text-link" href={'/'+category+'/'}>{t(business?'Businesses':'Jobs')}</Link>. {t('Only include contact details you want to publish.')}</p>
+        <button disabled={busy} className="btn">{t('Submit for review')}</button>
+      </form>;
+    })}
+    {a.ads.map(ad=><p key={ad.id}>{t(ad.category==='businesses'?'My business':'Job')} · {ad.title} · {ad.status}</p>)}
   </>;
 }
 

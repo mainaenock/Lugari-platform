@@ -19,7 +19,9 @@ type Person = {
 
 type Month={month:string; registrations:number; logins:number};
 type Directory = {ownerEmail:string;trend?:Month[];types?:{kind:string;amount:number}[];queues:{ads:number;reports:number};results:Person[]; total:number; counts:{total:number;pending:number;special:number;sms:number}};
-const labels:Record<string,string>={resident:'Resident',business:'Business owner',employer:'Employer',incomplete:'Profile incomplete'};
+const labels:Record<string,string>={resident:'Resident',business:'Resident · Business owner',employer:'Resident · Employer',business_employer:'Resident · Business owner · Employer',incomplete:'Profile incomplete'};
+const segments:Record<string,string>={resident:'Resident only',business:'Business owner only',employer:'Employer only',business_employer:'Business owner & employer',incomplete:'Profile incomplete'};
+const typeFilters={resident:'All residents',business:'Business owners',employer:'Employers',resident_only:segments.resident,business_only:segments.business,employer_only:segments.employer,business_employer:segments.business_employer,incomplete:segments.incomplete};
 const projectName=(slug:string)=>projects.find(p=>p.slug===slug)?.title || slug;
 const date=(time:number)=>time?new Date(time).toLocaleString('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'medium',timeStyle:'short'}):'No recorded sign-in';
 const errorText=(error:unknown)=>error instanceof Error && !(error instanceof TypeError)?error.message:'Check your connection and try again.';
@@ -170,7 +172,7 @@ function Dashboard({exit}:{exit:()=>void}) {
       <form className="owner-filters" onSubmit={e=>e.preventDefault()}>
         <label className="field"><span><Search className="inline" size={16}/> Find a person</span><input type="search" placeholder="Name, phone, email or #" value={filters.search} onChange={e=>change({search:e.target.value})}/></label>
         <label className="field">Ward<select value={filters.ward} onChange={e=>change({ward:e.target.value})}><option value="">All wards</option>{tenant.wards.map(w=><option key={w.slug} value={w.slug}>{w.name}</option>)}</select></label>
-        <label className="field">Account type<select value={filters.kind} onChange={e=>change({kind:e.target.value})}><option value="">All types</option>{Object.entries(labels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+        <label className="field">Account type<select value={filters.kind} onChange={e=>change({kind:e.target.value})}><option value="">All types</option>{Object.entries(typeFilters).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
         <label className="field">Access<select value={filters.role} onChange={e=>change({role:e.target.value})}><option value="">All roles</option><option>User</option><option>MP</option><option>Project</option></select></label>
         <button type="button" className="quiet-button" onClick={()=>change(initialFilters)}>Reset</button>
       </form>
@@ -235,8 +237,8 @@ function Overview({directory,navigate}:{directory?:Directory;navigate:(page:stri
   const months=directory?.trend??[];
   const highest=Math.max(0,...months.flatMap(m=>[m.registrations,m.logins]));
   const peak=Math.max(2,Math.ceil(highest/2)*2);
-  const colors=['#215c4e','#ee7355','#eab33e','#88aebe'];
-  const groups=Object.entries(labels).map(([kind,label],i)=>({
+  const colors=['#215c4e','#ee7355','#eab33e','#8271b9','#88aebe'];
+  const groups=Object.entries(segments).map(([kind,label],i)=>({
     kind,label,color:colors[i],value:directory?.types?.find(t=>t.kind===kind)?.amount??0
   }));
   let end=0;
@@ -279,7 +281,7 @@ function Overview({directory,navigate}:{directory?:Directory;navigate:(page:stri
         <div className="oa-ring" style={{background:counts?.total?'conic-gradient('+stops.join(',')+')':'var(--border)'}}>
           <div><strong>{counts?.total??'—'}</strong>Total accounts</div>
         </div>
-        <div className="oa-types">{groups.map(g=><button key={g.kind} onClick={()=>navigate('People',{kind:g.kind})}>
+        <div className="oa-types">{groups.map(g=><button key={g.kind} onClick={()=>navigate('People',{kind:['resident','business','employer'].includes(g.kind)?g.kind+'_only':g.kind})}>
           <i style={{background:g.color}}/>{g.label}<b>{directory?g.value:'—'}</b>
         </button>)}</div>
         <button className="oa-more" onClick={()=>navigate('People')}>Manage people <ArrowRight size={16}/></button>

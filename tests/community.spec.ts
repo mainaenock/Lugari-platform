@@ -7,7 +7,7 @@ async function register(page: Page, name: string) {
   await dialog.locator('select[name=ward]').selectOption('mautuma');
   await dialog.locator('input[name=password]').fill('test-only-password');
   await dialog.getByRole('button',{name:'Create account'}).click();
-  await page.getByLabel('Resident',{exact:true}).check();
+  await expect(page.getByLabel('Resident',{exact:true})).toBeChecked();
   await page.getByText('Profile and ward').click();
   await page.getByLabel('Public name').fill(name);
   await page.getByRole('button',{name:'Continue'}).click();

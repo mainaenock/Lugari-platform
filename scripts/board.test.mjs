@@ -132,6 +132,7 @@ test('memberships, announcements, ownership, moderation and revocation', async (
   await request(resident.cookie,profile);
   assert.equal((await info(resident.cookie)).sms,1);
   const ad={action:'advertise',title:'Carpenter',body:'Work in town',ward:'lugari'};
+  await request(resident.cookie,{...ad,category:'businesses'},403);
   await request(resident.cookie,ad);
   const ads='?view=adverts&category=jobs';
   assert.equal((await request('',ads)).ads.length,0);
@@ -139,6 +140,24 @@ test('memberships, announcements, ownership, moderation and revocation', async (
   await request(resident.cookie,review,403);
   await request(admin.cookie,review);
   assert.equal((await request('',ads)).ads[0].title,ad.title);
+  await request(resident.cookie,{...profile,kind:'business'},200);
+  await request(resident.cookie,{...ad,category:'jobs'},403);
+  await request(resident.cookie,{...profile,kind:'business_employer'});
+  await request(resident.cookie,ad,400);
+  await request(resident.cookie,{...ad,category:'businesses',title:'Woodworks'});
+  await request(resident.cookie,{...ad,category:'jobs'});
+  const dual=await info(resident.cookie);
+  assert.equal(dual.kind,'business_employer');
+  assert.deepEqual(dual.ads.slice(0,2).map(a=>a.category),['jobs','businesses']);
+  for(const kind of ['resident','business','employer','business_employer']){
+    const filtered=await request(admin.cookie,{action:'directory',kind,search:'0712000001'});
+    assert.equal(filtered.total,1);
+  }
+  const overview=await request(admin.cookie,{action:'directory',overview:1});
+  assert.equal(overview.types.reduce((sum,row)=>sum+row.amount,0),overview.counts.total);
+  await request(resident.cookie,{...profile,kind:'resident'});
+  await request(resident.cookie,{...ad,category:'businesses'},403);
+  await request(resident.cookie,profile);
   assert.equal((await request(admin.cookie, '?view=reports')).entries[0].reasons, 'Spam');
   await request(admin.cookie, { action: 'remove', id });
   assert.equal((await request('', '?view=replies&id=' + id)).entries.length, 0);
