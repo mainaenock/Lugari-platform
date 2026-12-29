@@ -12,7 +12,7 @@ import { tenant, wardName } from '@/lib/tenant';
 import type { Resource } from '@/lib/types';
 
 const shortcuts = [
-  { label: 'Community feed', href: '/community/', icon: Users },
+  { label: 'Chat', href: '/community/', icon: Users },
   { label: 'Find a job', href: '/jobs/', icon: BriefcaseBusiness },
   { label: 'Bursary forms', href: '/education/', icon: GraduationCap },
   { label: 'Find a school', href: '/schools/', icon: School },

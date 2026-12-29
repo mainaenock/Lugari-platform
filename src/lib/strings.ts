@@ -305,7 +305,7 @@ const swahili: Record<string, string> = {
   'Message options': 'Chaguo za ujumbe',
   'Chat details': 'Maelezo ya gumzo',
   'Community sections': 'Sehemu za jamii',
-  'Community feed': 'Mijadala ya jamii',
+  'Chat': 'Gumzo',
   'Feed': 'Mijadala',
   'Ward groups': 'Vikundi vya wadi',
   'Ward group': 'Kikundi cha wadi',

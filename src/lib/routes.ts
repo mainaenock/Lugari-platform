@@ -26,7 +26,7 @@ export const publicPages: Record<string, [string, string]> = {
   announcements: ['Announcements', 'See recent platform notices and sourced updates.'],
   report: ['Report a problem', 'Share a local concern, then use your reference to check its status.'],
   'report/status': ['Track a report', 'Enter a case reference to view its public timeline.'],
-  community: ['Community', 'Read and share local updates with your neighbours across Lugari.'],
+  community: ['Chat', 'Read and share local updates with your neighbours across Lugari.'],
   'community/groups': ['Ward groups', 'Join local discussions in the six wards of Lugari.'],
   'community/culture': ['Culture and community', 'Local sports, events and stories from the community.'],
   'community/issues': ['Reported problems', 'See the distribution of reports by ward, category and status.'],

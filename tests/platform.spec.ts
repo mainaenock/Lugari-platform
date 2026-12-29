@@ -57,7 +57,7 @@ test('large text, services and ward shortcuts work on a narrow phone', async ({ 
   await page.goto('/');
   await dismissConsent(page);
   const navigation = page.getByRole('navigation', { name: 'Main navigation' });
-  await expect(navigation.getByRole('link')).toHaveText(['Home', 'News', 'Community', 'My ward', 'Services']);
+  await expect(navigation.getByRole('link')).toHaveText(['Home', 'News', 'Chat', 'My ward', 'Services']);
   await page.getByRole('button', { name: 'Larger text' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-size', 'large');
   await page.getByRole('button', { name: 'Switch to Kiswahili' }).click();

@@ -1,5 +1,5 @@
 export const primaryLinks = [
-  ['Home', '/'], ['News', '/news/'], ['Community', '/community/'], ['My ward', '/wards/'], ['Services', '/services/'], ['Projects', '/projects/'],
+  ['Home', '/'], ['News', '/news/'], ['Chat', '/community/'], ['My ward', '/wards/'], ['Services', '/services/'], ['Projects', '/projects/'],
 ] as const;
 
 export function sectionFor(path: string) {
@@ -33,8 +33,8 @@ export const groups = [
     ['Local leaders', '/leadership/'], ['Public offices and groups', '/organizations/'],
     ['Request an appointment', '/appointments/'], ['Have your say', '/public-participation/'],
   ] },
-  { id: 'community', label: 'Community', title: 'Community', links: [
-    ['Community feed', '/community/'], ['Ward groups', '/community/groups/'], ['Development projects', '/projects/'],
+  { id: 'community', label: 'Chat', title: 'Chat', links: [
+    ['Chat', '/community/'], ['Ward groups', '/community/groups/'], ['Development projects', '/projects/'],
     ['Events', '/events/'], ['Culture and community', '/community/culture/'], ['Sports', '/sports/'],
     ['Lugari Live', '/live/'], ['Announcements', '/announcements/'],
   ] },
