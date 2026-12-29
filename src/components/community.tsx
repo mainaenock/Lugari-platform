@@ -212,6 +212,13 @@ function Chat({ward,list}:{ward:string;list:boolean}){
   },[last?.id,away,offline,incoming,reload,ready]);
   useLayoutEffect(()=>{
     const box=log.current;
+    if(!box||away)return;
+    const observer=new ResizeObserver(()=>{box.scrollTop=box.scrollHeight;});
+    observer.observe(box);
+    return ()=>observer.disconnect();
+  },[away]);
+  useLayoutEffect(()=>{
+    const box=log.current;
     if(!box||!page)return;
     if(historyHeight.current){
       box.scrollTop+=box.scrollHeight-historyHeight.current;

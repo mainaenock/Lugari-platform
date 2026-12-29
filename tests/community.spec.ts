@@ -73,6 +73,36 @@ test('two residents share a discussion, like, reply and report from separate bro
   await expect(notification).toBeVisible();
   await notification.click();
   await expect(reader.getByText('Saved until connected',{exact:true})).toBeVisible();
+  const box=page.getByLabel('Your post');
+  await box.fill('Asante sana');
+  await box.evaluate((node:HTMLTextAreaElement)=>node.setSelectionRange(6,6));
+  await page.getByRole('button',{name:'Choose emoji'}).click();
+  await page.getByRole('button',{name:'🙏',exact:true}).click();
+  await expect(box).toHaveValue('Asante🙏 sana');
+  await page.getByRole('button',{name:'Choose GIF'}).click();
+  if(process.env.CHAT_PREVIEW)await page.screenshot({path:'.wrangler/gif-picker.png'});
+  await page.getByRole('button',{name:'Laughing GIF'}).click();
+  await page.getByRole('button',{name:'Remove GIF'}).click();
+  await expect(box).toHaveValue('Asante🙏 sana');
+  await page.getByRole('button',{name:'Choose GIF'}).click();
+  await page.getByRole('button',{name:'Love GIF'}).click();
+  await page.getByRole('button',{name:'Send message'}).click();
+  await expect(reader.getByText('Asante🙏 sana',{exact:true})).toBeVisible({timeout:20000});
+  const received=reader.getByRole('img',{name:'Love GIF'});
+  await expect(received).toBeVisible();
+  await expect.poll(()=>received.evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
+  await reader.emulateMedia({reducedMotion:'reduce'});
+  await expect.poll(()=>received.evaluate((img:HTMLImageElement)=>img.currentSrc)).toContain('/chat/love.webp');
+  await box.fill('');
+  await page.getByRole('button',{name:'Choose GIF'}).click();
+  await page.getByRole('button',{name:'Celebrating GIF'}).click();
+  await page.getByRole('button',{name:'Send message'}).click();
+  await expect(page.locator('.chat-log').getByRole('img',{name:'Celebrating GIF'})).toBeVisible();
+  if(process.env.CHAT_PREVIEW){
+    await page.getByRole('button',{name:'Choose emoji'}).click();
+    await expect(page.locator('.chat-log').getByRole('img',{name:'Celebrating GIF'})).toBeInViewport();
+    await page.screenshot({path:'.wrangler/emoji-picker.png'});
+  }
   await reader.close();
 });
 

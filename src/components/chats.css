@@ -102,3 +102,31 @@ body:has(.chats) .cookie-banner .wrap{padding-block:8px;font-size:.76rem}
   .chat-head small{font-size:.65rem}
   .chat-input{gap:8px}
 }
+
+.chat-tools,.chat-picker-tabs,.chat-picker-tabs button{display:flex;align-items:center}
+.chat-input .chat-tools button{width:38px;height:42px;background:none;color:var(--muted);border-radius:12px}
+.chat-tools span{font-size:11px;line-height:1;font-weight:850;border:1.8px solid currentColor;border-radius:5px;padding:3px 2px}
+.chat-picker{border-bottom:1px solid var(--border);margin-bottom:9px;padding-bottom:7px}
+.chat-picker-tabs{gap:6px;padding:0 2px 7px}
+.chat-picker-tabs button{font-size:.76rem;font-weight:750;gap:6px;min-height:36px;padding:4px 12px;border-radius:18px}
+.chat-picker-tabs button:last-child{margin-left:auto}
+.chat-picker button:hover,.chat-picker-tabs button[aria-pressed=true],.chat-tools button:is(:hover,[aria-expanded=true]){background:var(--secondary);color:var(--primary)}
+.chat-emojis,.chat-gifs{display:grid;overflow-y:auto;overscroll-behavior:contain;max-height:min(215px,27dvh);grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:2px;padding:4px}
+.chat-emojis button{min-height:42px;font-size:25px;line-height:1;border-radius:12px}
+.chat-gifs{grid-template-columns:repeat(auto-fill,minmax(min(22%,96px),1fr));gap:7px}
+.chat-gifs button,.chat-sticker img,.chat-attachment img{overflow:hidden;border-radius:12px}
+.chat-gifs button:hover{outline:2px solid var(--primary);outline-offset:1px}
+.chat-sticker{margin:8px 0;width:min(180px,45vw)}
+.chat-attachment{width:76px;position:relative;margin:4px 0 10px}
+.chat-attachment button{position:absolute;right:-10px;top:-4px;background:var(--night);color:white;width:28px;height:28px;display:grid;place-items:center;border-radius:50%}
+.chat-gifs img,.chat-sticker img,.chat-attachment img{display:block;width:100%;height:auto;aspect-ratio:1}
+.chat-compose{max-height:68dvh;overflow:auto}
+.chat-input textarea{min-width:0}
+@media(max-width:480px){
+  .chat-input{gap:4px}
+  .chat-input textarea{padding-inline:12px}
+  .chat-input .chat-tools button{width:34px}
+  .chat-tools{gap:1px}
+  .chat-compose{padding-inline:7px}
+  .chat-input .chat-join{padding:0 7px;max-width:30%}
+}

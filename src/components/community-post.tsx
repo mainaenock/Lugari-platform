@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
-import { Ellipsis, Send, X, BadgeCheck, ChevronDown, Flag, MessageCircle, ThumbsUp, Trash2 } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
+import { Smile, Ellipsis, Send, X, BadgeCheck, ChevronDown, Flag, MessageCircle, ThumbsUp, Trash2 } from 'lucide-react';
 import { useBoard, useText, type Change, type Entry, type Member } from '@/services/community';
 import { wardName } from '@/lib/tenant';
 import { useSimulation } from '@/services/local';
 import { WardOptions } from './community-account';
 import { LocalDate } from './preferences';
+import { MediaPicker, ReactionImage, splitReaction, withReaction, type Reaction } from './chat-media';
 import { ReadAloud } from './read-aloud';
 
 type Actions = {
@@ -33,8 +34,29 @@ export function Composer({ me, join, ward, notice, parent, change, busy, offline
   const [body, setBody] = useState(saved?.body || '');
   const [title, setTitle] = useState(saved?.title || '');
   const [destination, setDestination] = useState(saved?.destination || ward || (notice ? '' : me?.groups[0] || ''));
+  const input=useRef<HTMLTextAreaElement>(null);
+  const [picker,setPicker]=useState<'emoji'|'gif'>();
+  const [tooLong,setTooLong]=useState(false);
+  const {gif,text}=splitReaction(body);
+  const limit=gif?1500-withReaction(' ',gif).length+1:1500;
+  function choose(next?:Reaction){
+    const message=withReaction(text,next);
+    if(message.length>1500){setTooLong(true);return;}
+    save(message,title,destination);
+    setPicker(undefined);
+  }
+  function insert(icon:string){
+    const field=input.current;
+    if(!field)return;
+    const start=field.selectionStart;
+    const updated=text.slice(0,start)+icon+text.slice(field.selectionEnd);
+    if(updated.length>limit){setTooLong(true);return;}
+    save(withReaction(updated,gif),title,destination);
+    requestAnimationFrame(()=>field.setSelectionRange(start+icon.length,start+icon.length));
+  }
   const [stored, setStored] = useState(!!saved);
   function save(text: string, heading: string, group: string) {
+    setTooLong(false);
     setBody(text);
     setTitle(heading);
     setDestination(group);
@@ -48,19 +70,28 @@ export function Composer({ me, join, ward, notice, parent, change, busy, offline
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (await change({ action: parent ? 'reply' : notice ? 'announce' : 'publish', body, title, ward: destination, id: parent || 0 })) {
+      setPicker(undefined);
       save('', '', destination);
       if (!parent || chat) done();
     }
   }
   const mustJoin = !!(me && !me.staff && destination && !me.groups.includes(destination));
-  if(chat) return <form className="chat-compose" onSubmit={submit}>
+  if(chat) return <form className="chat-compose" onSubmit={submit} onKeyDown={event=>{if(event.key==='Escape')setPicker(undefined);}}>
     {parent && <div className="chat-quote">{quote}<button type="button" aria-label={t('Close')} onClick={done}><X size={18}/></button></div>}
     {!ward && !parent && <label>{t('Send to')} <select required value={destination} onChange={event=>save(body,title,event.target.value)}>
       <option value="">{t('Choose ward')}</option><WardOptions/>
     </select></label>}
+    {gif&&<div className="chat-attachment"><ReactionImage gif={gif}/>
+      <button type="button" disabled={busy} aria-label={t('Remove GIF')} onClick={()=>choose()}><X size={17}/></button></div>}
+    {picker&&<MediaPicker tab={picker} setTab={setPicker} disabled={busy} close={()=>setPicker(undefined)} choose={choose} insert={insert}/>}
+    {tooLong&&<small role="alert">{t('Shorten the message to add this.')}</small>}
     <div className="chat-input">
-      <textarea aria-label={t(parent?'Your reply':'Your post')} placeholder={t('Message')} value={body} disabled={busy}
-        rows={1} required maxLength={1500} onChange={event=>save(event.target.value,title,destination)}
+      <div className="chat-tools">
+        <button type="button" aria-label={t('Choose emoji')} aria-expanded={picker==='emoji'} onMouseDown={e=>e.preventDefault()} onClick={()=>setPicker(picker==='emoji'?undefined:'emoji')}><Smile size={22}/></button>
+        <button type="button" aria-label={t('Choose GIF')} aria-expanded={picker==='gif'} onClick={()=>setPicker(picker==='gif'?undefined:'gif')}><span>GIF</span></button>
+      </div>
+      <textarea ref={input} aria-label={t(parent?'Your reply':'Your post')} placeholder={t(gif?'Add a caption':'Message')} value={text} disabled={busy}
+        rows={1} required={!gif} maxLength={limit} onChange={event=>save(withReaction(event.target.value,gif),title,destination)}
         onKeyDown={event=>{
           if(event.key==='Enter'&&!event.shiftKey&&!event.nativeEvent.isComposing&&window.matchMedia('(pointer:fine)').matches){
             event.preventDefault();
@@ -133,7 +164,8 @@ export function Message({ entry, respond, ...actions }: Actions & { entry: Entry
   const reply = entry.kind === 'reply';
   const initials = entry.name.split(' ').slice(0, 2).map(word => word[0]).join('').toUpperCase();
   const displayTitle = welcome ? t(entry.title) : entry.title;
-  const displayText = welcome ? t(entry.body) : entry.body;
+  const {gif,text}=notice||welcome?{gif:undefined,text:entry.body}:splitReaction(entry.body);
+  const displayText = welcome ? t(text) : text;
   const chat=!!respond;
   return <article className={'message' + (chat&&entry.mine?' mine':'') + (notice ? ' broadcast' : '')}>
     {chat?<div className="chat-byline"><strong>{entry.name}</strong>{!!entry.staff&&<BadgeCheck size={15}/>}<span>{wardName(entry.ward)||t('All Lugari')}</span>
@@ -147,7 +179,8 @@ export function Message({ entry, respond, ...actions }: Actions & { entry: Entry
     </header>}
     {chat&&entry.quote&&<blockquote>{entry.quote}</blockquote>}
     {displayTitle && <h2>{displayTitle}</h2>}
-    <p className="message-copy">{displayText}</p>
+    {gif&&<div className="chat-sticker"><ReactionImage gif={gif}/></div>}
+    {displayText&&<p className="message-copy">{displayText}</p>}
     {/* The same small local photo is included in the offline directory. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
     {welcome && !saver && !chat && <img className="discussion-photo" src="/media/hero-480.webp" width="480" height="360"
