@@ -22,6 +22,9 @@ export function initialize(sql: Query) {
   sql('CREATE TABLE IF NOT EXISTS members(resident INTEGER REFERENCES residents, ward TEXT, PRIMARY KEY(resident, ward))');
   sql(`CREATE TABLE IF NOT EXISTS entries(id INTEGER PRIMARY KEY AUTOINCREMENT, author INTEGER REFERENCES residents,
     ward TEXT NOT NULL, kind TEXT NOT NULL, title TEXT, body TEXT NOT NULL, created INTEGER NOT NULL, parent INTEGER REFERENCES entries ON DELETE CASCADE)`);
+  sql('CREATE INDEX IF NOT EXISTS chat_date ON entries(created)');
+  sql('CREATE INDEX IF NOT EXISTS group_members ON members(ward,resident)');
+  sql('CREATE INDEX IF NOT EXISTS chat_sender ON entries(author,id)');
   sql('CREATE INDEX IF NOT EXISTS chat_latest ON entries(ward,id)');
   sql('CREATE INDEX IF NOT EXISTS threads ON entries(parent, id)');
   sql('CREATE INDEX IF NOT EXISTS local_threads ON entries(ward, parent, id)');
@@ -73,6 +76,56 @@ const positive = (input: unknown) => typeof input === 'number' && Number.isSafeI
 
 const ownerEmail='mainaenock10@gmail.com';
 
+function reviewChat(sql:Query,data:Payload) {
+  const group=clean(data.group), ward=clean(data.ward), kind=clean(data.kind);
+  const before=positive(data.before), sender=positive(data.sender);
+  const search=clean(data.search).slice(0,100).toLowerCase();
+  const where:string[]=[], args:(string|number)[]=[];
+  if(group==='general')where.push("e.ward=''");
+  else if(group){
+    if(!wards.includes(group))return fail(400,'Choose a group.');
+    where.push('e.ward=?');args.push(group);
+  }
+  if(ward){where.push('a.ward=?');args.push(ward);}
+  if(sender){where.push('e.author=?');args.push(sender);}
+  if(before&&data.analytics!==1){where.push('e.id<?');args.push(before);}
+  const days=positive(data.days);
+  if(days){
+    if(![7,30,90].includes(days))return fail(400,'Choose a time period.');
+    const eat=3*3600000;
+    where.push('e.created>=?');
+    args.push((Math.floor((Date.now()+eat)/day)-days+1)*day-eat);
+  }
+  if(kind==='reported')where.push('EXISTS(SELECT 1 FROM reports WHERE entry=e.id)');
+  else if(kind){
+    if(!['post','reply','notice'].includes(kind))return fail(400,'Choose a message type.');
+    where.push('e.kind=?');args.push(kind);
+  }
+  if(search){
+    where.push("(instr(lower(e.body),?) OR instr(lower(e.title),?) OR instr(lower(r.name),?) OR '#'||e.author=?)");
+    args.push(search,search,search,search);
+  }
+  const source=`FROM entries e JOIN residents r ON r.id=e.author
+    LEFT JOIN accounts a ON a.resident=e.author`;
+  const conditions=where.length?'WHERE '+where.join(' AND '):'';
+  if(data.analytics===1){
+    const [stats]=sql(`SELECT count(*) AS messages,count(DISTINCT e.author) AS senders,
+      count(e.parent) AS replies,count(CASE WHEN EXISTS(SELECT 1 FROM reports WHERE entry=e.id) THEN 1 END) AS reported
+      ${source} ${conditions}`,...args);
+    const totals=sql(`SELECT e.ward AS chatGroup,a.ward AS senderWard,count(*) AS amount
+      ${source} ${conditions} GROUP BY e.ward,a.ward`,...args);
+    return ok({stats,totals});
+  }
+  // The cursor stays stable if another message arrives during review.
+  const rows=sql<{id:number}>(`SELECT e.id,e.kind,e.title,e.body,e.created,e.ward AS chatGroup,
+    e.author AS sender,r.name,a.ward AS senderWard,substr(p.body,1,180) AS quote,
+    (SELECT group_concat(DISTINCT reason) FROM reports WHERE entry=e.id) AS flags
+    ${source} LEFT JOIN entries p ON p.id=e.parent
+    ${conditions}
+    ORDER BY e.id DESC LIMIT 21`,...args);
+  return ok({rows:rows.slice(0,20),next:rows.length>20?rows[19].id:0});
+}
+
 function directory(sql:Query,data:Payload) {
   const offset=positive(data.offset);
   const size=30;
@@ -84,6 +137,11 @@ function directory(sql:Query,data:Payload) {
     args.push(search,search,search.replace(/[ ()-]/g,'').replace(/^0/,'+254') || 'none',search.replace(/^#/,''));
   }
   if (ward) {filters.push('ward=?'); args.push(ward);}
+  const group=clean(data.group);
+  if(group){
+    if(!wards.includes(group))return fail(400,'Choose a group.');
+    filters.push('resident IN (SELECT resident FROM members WHERE ward=?)');args.push(group);
+  }
   if (role) {filters.push('role=?'); args.push(role);}
   if (kind) {filters.push('kind=?'); args.push(kind);}
   if (data.pending===1) filters.push('requested IS NOT NULL');
@@ -94,25 +152,26 @@ function directory(sql:Query,data:Payload) {
     (SELECT group_concat(project) FROM assignments WHERE resident=a.resident) AS assigned,
     (SELECT created FROM activity WHERE resident=a.resident AND event IN ('Registration','Sign-in') ORDER BY id DESC LIMIT 1) AS lastLogin
     FROM accounts a JOIN residents r ON a.resident=r.id LEFT JOIN access_requests q ON q.resident=a.resident) `;
-  const [counts]=sql(people+`SELECT count(*) AS total,count(requested) AS pending,coalesce(sum(sms),0) AS sms,
-    count(CASE WHEN role!='User' THEN 1 END) AS special FROM people`);
-  const history=data.history===1;
   const [queues]=sql("SELECT (SELECT count(*) FROM adverts WHERE status='Pending') AS ads,(SELECT count(DISTINCT entry) FROM reports) AS reports");
+  if(data.summary===1)return ok({queues,ownerEmail});
+  const [counts]=sql(people+`SELECT count(*) AS total,count(requested) AS pending,coalesce(sum(sms),0) AS sms,
+    count(CASE WHEN role!='User' THEN 1 END) AS special FROM people`+(data.overview===1?where:''),...(data.overview===1?args:[]));
+  const history=data.history===1;
   if(data.overview===1) {
     // Align monthly buckets with the dates shown in the Kenyan activity log.
     const eat=3*3600000;
     const now=new Date(Date.now()+eat);
     const months=Array.from({length:6},(_,i)=>Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-5+i,1));
-    const activity=sql<{month:string; registrations:number; logins:number}>(`
+    const activity=sql<{month:string; registrations:number; logins:number}>(people+`
       SELECT strftime('%Y-%m', created/1000, 'unixepoch', '+3 hours') AS month,
         sum(event='Registration') AS registrations, sum(event='Sign-in') AS logins
-      FROM activity WHERE created>=? AND resident!=1 AND event IN ('Registration','Sign-in')
-      GROUP BY month`,months[0]-eat);
+      FROM activity WHERE created>=? AND resident IN (SELECT resident FROM people ${where}) AND event IN ('Registration','Sign-in')
+      GROUP BY month`,months[0]-eat,...args);
     const trend=months.map(time=>{
       const month=new Date(time).toISOString().slice(0,7);
       return activity.find(row=>row.month===month) || {month,registrations:0,logins:0};
     });
-    const types=sql("SELECT coalesce(kind,'incomplete') AS kind,count(*) AS amount FROM accounts GROUP BY 1");
+    const types=sql(people+'SELECT kind,count(*) AS amount FROM people'+where+' GROUP BY kind',...args);
     return ok({counts,queues,trend,types,ownerEmail,results:[],total:0});
   }
   const source=history?` FROM (SELECT p.*,l.event,l.created,l.id AS eventId FROM activity l LEFT JOIN people p ON p.resident=l.resident)`:' FROM people';
@@ -292,6 +351,7 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
     log(user.id,'Requested '+role);
     return ok();
   }
+  if(action==='review-chat')return user.admin?reviewChat(sql,data):fail(403,'Super admin access required.');
   if (action === 'directory' || action === 'access' || action==='end-sessions') {
     if (!user.admin) return fail(403,'Super admin access required.');
     if (action==='directory') return directory(sql,data);

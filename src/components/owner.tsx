@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import dynamic from 'next/dynamic';
 import './owner.css';
+const OwnerChat=dynamic(()=>import('./owner-chat'),{loading:()=> <p role="status">Loading chat…</p>});
 import Link from './link';
 import { projects } from '@/data/projects';
 import { tenant, wardName } from '@/lib/tenant';
@@ -21,7 +23,7 @@ const labels:Record<string,string>={resident:'Resident',business:'Business owner
 const projectName=(slug:string)=>projects.find(p=>p.slug===slug)?.title || slug;
 const date=(time:number)=>time?new Date(time).toLocaleString('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'medium',timeStyle:'short'}):'No recorded sign-in';
 const errorText=(error:unknown)=>error instanceof Error && !(error instanceof TypeError)?error.message:'Check your connection and try again.';
-const initialFilters={search:'',ward:'',role:'',kind:'',offset:0};
+const initialFilters={group:'',search:'',ward:'',role:'',kind:'',offset:0};
 
 export default function Owner() {
   const [invitation,setInvitation]=useState('');
@@ -81,7 +83,7 @@ function Dashboard({exit}:{exit:()=>void}) {
     let current=true;
     async function load(){
       try {
-        const result=await send({action:'directory',...filters,overview:Number(tab==='Overview'),history:Number(tab==='Activity'),pending:Number(tab==='Requests')}) as Directory;
+        const result=await send({action:'directory',...filters,summary:Number(tab==='Chat'||tab==='Reports'),overview:Number(tab==='Overview'),history:Number(tab==='Activity'),pending:Number(tab==='Requests')}) as Directory;
         if(current){setDirectory(result);setError('');}
       }catch(err){
         if(current){setDirectory(undefined);setSelected(undefined);setError(errorText(err));}
@@ -119,6 +121,7 @@ function Dashboard({exit}:{exit:()=>void}) {
     {name:'Overview',icon:LayoutGrid,description:'Monitor accounts, access requests and community activity.'},
     {name:'People',icon:Users,description:'Find residents, manage roles and assign projects.'},
     {name:'Requests',icon:ClipboardCheck,description:'Verify MP and project access before approving a request.'},
+    {name:'Chat',icon:MessageSquare,description:'Review public conversations and compare activity across wards and groups.'},
     {name:'Activity',icon:History,description:'Review account activity and access decisions.'}
   ];
   return <div className="owner">
@@ -128,7 +131,7 @@ function Dashboard({exit}:{exit:()=>void}) {
         <h3>Workspace</h3>
         {pages.map(({name,icon:Icon})=><button key={name} aria-current={tab===name?'page':undefined} onClick={()=>navigate(name)}><Icon/>{name}</button>)}
         <Link href="/admin/ads/"><Megaphone/>Advertisements <b>{directory?.queues.ads}</b></Link>
-        <Link href="/community/"><Flag/>Reports <b>{directory?.queues.reports}</b></Link>
+        <button aria-current={tab==='Reports'?'page':undefined} onClick={()=>navigate('Reports')}><Flag/>Reports <b>{directory?.queues.reports}</b></button>
         <h3>Your website</h3>
         <Link href="/"><ExternalLink/>View website</Link>
         <Link href="/projects/"><FolderKanban/>Projects</Link>
@@ -147,12 +150,23 @@ function Dashboard({exit}:{exit:()=>void}) {
       </header>
       <div className="oa-content">
         <div className="oa-crumb"><button onClick={()=>navigate('Overview')}>Workspace</button> / <span>{tab}</span></div>
-        <div className="split oa-heading"><div><h1>{overview?'Dashboard':tab}</h1><p>{pages.find(p=>p.name===tab)?.description}</p></div>
+        <div className="split oa-heading"><div><h1>{overview?'Dashboard':tab}</h1><p>{pages.find(p=>p.name===tab)?.description??'Review flagged public messages.'}</p></div>
           {overview && <button className="btn" onClick={()=>navigate('Requests')}><ClipboardCheck size={17}/>Review requests</button>}
         </div>
         {error && <p role="alert" className="error">{error}</p>}
-        {overview ? <Overview directory={directory} navigate={navigate}/> :
+        {tab==='Chat'||tab==='Reports'?<OwnerChat key={tab} reported={tab==='Reports'}
+          person={id=>navigate('People',{search:'#'+id})} members={group=>navigate('People',{group})}
+          updated={()=>refresh(n=>n+1)}/>:
+        overview ? <>
+          <div className="oa-scope">
+            <label>Registered ward<select value={filters.ward} onChange={e=>change({ward:e.target.value})}><option value="">All wards</option>{tenant.wards.map(w=><option key={w.slug} value={w.slug}>{w.name}</option>)}</select></label>
+            <label>Group membership<select value={filters.group} onChange={e=>change({group:e.target.value})}><option value="">Any membership</option>{tenant.wards.map(w=><option key={w.slug} value={w.slug}>{w.name}</option>)}</select></label>
+            <button className="quiet-button" onClick={()=>change(initialFilters)}>Reset</button>
+          </div>
+          <Overview directory={directory} navigate={(page,patch)=>navigate(page,{...filters,...patch})}/>
+        </> :
     <div className="panel flow">
+      {filters.group&&<button className="text-link" onClick={()=>change({group:''})}>{wardName(filters.group)} group members <X size={15}/></button>}
       <form className="owner-filters" onSubmit={e=>e.preventDefault()}>
         <label className="field"><span><Search className="inline" size={16}/> Find a person</span><input type="search" placeholder="Name, phone, email or #" value={filters.search} onChange={e=>change({search:e.target.value})}/></label>
         <label className="field">Ward<select value={filters.ward} onChange={e=>change({ward:e.target.value})}><option value="">All wards</option>{tenant.wards.map(w=><option key={w.slug} value={w.slug}>{w.name}</option>)}</select></label>
@@ -232,7 +246,7 @@ function Overview({directory,navigate}:{directory?:Directory;navigate:(page:stri
     return g.color+' '+start+'% '+end+'%';
   });
   const cards=[
-    {title:'Total accounts',value:counts?.total,hint:'Across all wards',Icon:Users},
+    {title:'Total accounts',value:counts?.total,hint:'Registered users',Icon:Users},
     {title:'Awaiting review',value:counts?.pending,hint:'Pending access requests',Icon:ClipboardCheck},
     {title:'Special access',value:counts?.special,hint:'MP and project accounts',Icon:UserRoundCheck},
     {title:'SMS opt-ins',value:counts?.sms,hint:'Agreed to receive texts',Icon:MessageSquare}
