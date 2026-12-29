@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { BadgeCheck, ChevronDown, Flag, MessageCircle, ThumbsUp, Trash2 } from 'lucide-react';
+import { Ellipsis, Send, X, BadgeCheck, ChevronDown, Flag, MessageCircle, ThumbsUp, Trash2 } from 'lucide-react';
 import { useBoard, useText, type Change, type Entry, type Member } from '@/services/community';
 import { wardName } from '@/lib/tenant';
 import { useSimulation } from '@/services/local';
@@ -17,7 +17,8 @@ type Actions = {
   join: (ward: string) => void;
 };
 
-export function Composer({ me, join, ward, notice, parent, change, busy, offline, done }: Actions & {
+export function Composer({ me, join, ward, notice, parent, change, busy, offline, done, chat, quote }: Actions & {
+  chat?:boolean; quote?:string;
   ward: string; notice?: boolean; parent?: number; done: () => void;
 }) {
   const t = useText();
@@ -48,10 +49,30 @@ export function Composer({ me, join, ward, notice, parent, change, busy, offline
     event.preventDefault();
     if (await change({ action: parent ? 'reply' : notice ? 'announce' : 'publish', body, title, ward: destination, id: parent || 0 })) {
       save('', '', destination);
-      if (!parent) done();
+      if (!parent || chat) done();
     }
   }
   const mustJoin = !!(me && !me.staff && destination && !me.groups.includes(destination));
+  if(chat) return <form className="chat-compose" onSubmit={submit}>
+    {parent && <div className="chat-quote">{quote}<button type="button" aria-label={t('Close')} onClick={done}><X size={18}/></button></div>}
+    {!ward && !parent && <label>{t('Send to')} <select required value={destination} onChange={event=>save(body,title,event.target.value)}>
+      <option value="">{t('Choose ward')}</option><WardOptions/>
+    </select></label>}
+    <div className="chat-input">
+      <textarea aria-label={t(parent?'Your reply':'Your post')} placeholder={t('Message')} value={body} disabled={busy}
+        rows={1} required maxLength={1500} onChange={event=>save(event.target.value,title,destination)}
+        onKeyDown={event=>{
+          if(event.key==='Enter'&&!event.shiftKey&&!event.nativeEvent.isComposing&&window.matchMedia('(pointer:fine)').matches){
+            event.preventDefault();
+            if(body.trim()&&!offline&&!mustJoin&&me&&!busy)event.currentTarget.form?.requestSubmit();
+          }
+        }}/>
+      {mustJoin?<button className="chat-join" type="button" disabled={offline||busy} onClick={()=>change({action:'join',ward:destination})}>{t('Join group')}</button>:
+      !me&&!offline?<button type="button" aria-label={t('New post')} onClick={()=>join(destination)}><Send size={20}/></button>:
+      <button aria-label={t(parent?'Post reply':'Send message')} disabled={!body.trim()||offline||busy}><Send size={20}/></button>}
+    </div>
+    {stored&&offline&&<small>{t('Draft saved on this device')}</small>}
+  </form>;
   return <form className="compose flow-tight" onSubmit={submit}>
     {!parent && <label className="field">{t(notice ? 'Send to' : 'Ward group')}
       <select value={destination} required={!notice} onChange={event => save(body, title, event.target.value)}>
@@ -101,7 +122,7 @@ function Replies({ post, close, ...actions }: Actions & { post: Entry; close: ()
   </section>;
 }
 
-export function Message({ entry, ...actions }: Actions & { entry: Entry }) {
+export function Message({ entry, respond, ...actions }: Actions & { entry: Entry; respond?:(entry:Entry)=>void }) {
   const { me, change, busy, offline } = actions;
   const t = useText();
   const { saver } = useSimulation().preferences;
@@ -113,28 +134,37 @@ export function Message({ entry, ...actions }: Actions & { entry: Entry }) {
   const initials = entry.name.split(' ').slice(0, 2).map(word => word[0]).join('').toUpperCase();
   const displayTitle = welcome ? t(entry.title) : entry.title;
   const displayText = welcome ? t(entry.body) : entry.body;
-  return <article className={'message' + (notice ? ' broadcast' : '')}>
-    <header>
+  const chat=!!respond;
+  return <article className={'message' + (chat&&entry.mine?' mine':'') + (notice ? ' broadcast' : '')}>
+    {chat?<div className="chat-byline"><strong>{entry.name}</strong>{!!entry.staff&&<BadgeCheck size={15}/>}<span>{wardName(entry.ward)||t('All Lugari')}</span>
+      <button type="button" aria-label={t('Message options')} aria-expanded={open} onClick={()=>{setOpen(!open);setReport(false);}}><Ellipsis size={18}/></button>
+    </div>:<header>
       <span className={'avatar' + (entry.staff ? ' staff' : '')} aria-hidden="true">{entry.staff ? <BadgeCheck size={26} /> : initials}</span>
       <div>
         <strong>{entry.name}</strong>{!!entry.staff && <span className="byline">{t(notice ? 'Announcement' : 'Staff')}</span>}
         <p className="small muted">{wardName(entry.ward) || t('All Lugari')} · <LocalDate value={new Date(entry.created).toISOString()} /></p>
       </div>
-    </header>
+    </header>}
+    {chat&&entry.quote&&<blockquote>{entry.quote}</blockquote>}
     {displayTitle && <h2>{displayTitle}</h2>}
     <p className="message-copy">{displayText}</p>
     {/* The same small local photo is included in the offline directory. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    {welcome && !saver && <img className="discussion-photo" src="/media/hero-480.webp" width="480" height="360"
+    {welcome && !saver && !chat && <img className="discussion-photo" src="/media/hero-480.webp" width="480" height="360"
       alt={t('Road construction in Lugari')} />}
     {notice && <ReadAloud paragraphs={[entry.title, entry.body]} />}
     {entry.reasons && <p className="notice">{t('Reported')} · {entry.reasons}</p>}
-    <div className="message-actions">
+    {chat&&<div className="chat-meta">
+      {!!entry.likes&&<span><ThumbsUp size={12}/> {entry.likes}</span>}
+      {!!entry.replies&&<span><MessageCircle size={12}/> {entry.replies}</span>}
+      <time dateTime={new Date(entry.created).toISOString()}>{new Date(entry.created).toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Africa/Nairobi'})}</time></div>}
+    {(!chat||open)&&<div className="message-actions">
       {!reply && <button disabled={busy || offline} aria-pressed={!!entry.liked} onClick={() =>
         me ? change({ action: entry.liked ? 'unlike' : 'like', id: entry.id }) : actions.join(entry.ward)}>
         <ThumbsUp size={19} /> {t(entry.liked ? 'Liked' : 'Like')} {entry.likes || ''}
       </button>}
-      {!reply && !notice && <button aria-expanded={open} onClick={() => setOpen(!open)}>
+      {respond && !reply && !notice && <button onClick={()=>{respond(entry);setOpen(false);setReport(false);}}><MessageCircle size={15}/>{t('Reply')} {entry.replies||''}</button>}
+      {!chat && !reply && !notice && <button aria-expanded={open} onClick={() => setOpen(!open)}>
         <MessageCircle size={20} />{t(entry.replies ? 'Replies' : 'Reply')} {entry.replies || ''}<ChevronDown size={16} />
       </button>}
       {!!(entry.mine || me?.staff) && <button disabled={busy || offline} onClick={() => {
@@ -145,7 +175,7 @@ export function Message({ entry, ...actions }: Actions & { entry: Entry }) {
         onClick={() => me ? setReport(!report) : actions.join(entry.ward)}>
         <Flag size={17} />{t(entry.reported ? 'Reported' : 'Report')}
       </button>}
-    </div>
+    </div>}
     {report && <form className="flow-tight" onSubmit={async event => {
       event.preventDefault();
       const reason = String(new FormData(event.currentTarget).get('reason'));
@@ -156,6 +186,6 @@ export function Message({ entry, ...actions }: Actions & { entry: Entry }) {
       </select></label>
       <button className="btn" disabled={busy}>{t('Send report')}</button>
     </form>}
-    {open && <Replies post={entry} close={() => setOpen(false)} {...actions} />}
+    {!chat && open && <Replies post={entry} close={() => setOpen(false)} {...actions} />}
   </article>;
 }

@@ -22,6 +22,7 @@ export function initialize(sql: Query) {
   sql('CREATE TABLE IF NOT EXISTS members(resident INTEGER REFERENCES residents, ward TEXT, PRIMARY KEY(resident, ward))');
   sql(`CREATE TABLE IF NOT EXISTS entries(id INTEGER PRIMARY KEY AUTOINCREMENT, author INTEGER REFERENCES residents,
     ward TEXT NOT NULL, kind TEXT NOT NULL, title TEXT, body TEXT NOT NULL, created INTEGER NOT NULL, parent INTEGER REFERENCES entries ON DELETE CASCADE)`);
+  sql('CREATE INDEX IF NOT EXISTS chat_latest ON entries(ward,id)');
   sql('CREATE INDEX IF NOT EXISTS threads ON entries(parent, id)');
   sql('CREATE INDEX IF NOT EXISTS local_threads ON entries(ward, parent, id)');
   sql('CREATE TABLE IF NOT EXISTS likes(entry INTEGER REFERENCES entries ON DELETE CASCADE, resident INTEGER REFERENCES residents, PRIMARY KEY(entry, resident))');
@@ -157,6 +158,13 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
     if (view === 'adverts') return ok({ads:sql("SELECT id,title,body,ward,category FROM adverts WHERE status='Approved' AND category=? ORDER BY id DESC LIMIT 100",clean(data.category))});
     if (view === 'reports' && !user?.staff) return fail(403, 'Staff sign-in required.');
     const me = user ? { id:user.id,name:user.name,staff:user.staff, groups: sql<{ward: string}>('SELECT ward FROM members WHERE resident=?', user.id).map(row => row.ward) } : null;
+    if(view==='inbox'){
+      const latest=sql(`SELECT e.id,e.ward,e.created,e.kind,r.name,substr(e.body,1,90) AS body,(e.author=?) AS mine
+        FROM entries e JOIN residents r ON r.id=e.author
+        WHERE e.id IN (${['',...wards].map(()=>'(SELECT max(id) FROM entries WHERE ward=?)').join(',')})
+        ORDER BY e.id DESC`,user?.id??0,'',...wards);
+      return ok({latest,me});
+    }
     const groups = sql('SELECT ward, COUNT(*) AS total FROM members GROUP BY ward');
     if (view === 'groups') return ok({ me, groups, entries: [], more: false });
     const conditions = [];
@@ -167,7 +175,8 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
     } else if (view === 'reports') {
       conditions.push('EXISTS (SELECT 1 FROM reports WHERE entry=e.id)');
     } else {
-      conditions.push('e.parent IS NULL');
+      if(view!=='chat') conditions.push('e.parent IS NULL');
+      else conditions.push('1=1');
       if (view === 'announcements') conditions.push("e.kind='notice'");
       if (ward) {
         conditions.push("(e.ward=? OR (e.kind='notice' AND e.ward=''))");
@@ -183,6 +192,7 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
       EXISTS(SELECT 1 FROM likes WHERE entry=e.id AND resident=?) AS liked,
       (SELECT count(*) FROM entries WHERE parent=e.id) AS replies,
       EXISTS(SELECT 1 FROM reports WHERE entry=e.id AND resident=?) AS reported
+      ${view === 'chat' ? ', (SELECT substr(body,1,140) FROM entries WHERE id=e.parent) AS quote' : ''}
       ${view === 'reports' ? ', (SELECT group_concat(DISTINCT reason) FROM reports WHERE entry=e.id) AS reasons' : ''}
       FROM entries e JOIN residents r ON r.id=e.author WHERE ${conditions.join(' AND ')} ORDER BY e.id DESC LIMIT 16`,
       user?.id ?? 0, user?.id ?? 0, user?.id ?? 0, ...args);

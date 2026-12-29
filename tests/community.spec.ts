@@ -13,8 +13,8 @@ async function register(page: Page, name: string) {
   await page.getByRole('button',{name:'Continue'}).click();
   await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
   await page.goto(path);
-  if(name!=='Test Reader') await page.getByRole('button',{name:'New post'}).click();
-  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  if(name==='Test Reader')await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible();
+  else await expect(page.getByRole('button',{name:'Send message'})).toBeVisible();
 }
 
 test('two residents share a discussion, like, reply and report from separate browsers', async ({ page, browser }) => {
@@ -24,8 +24,8 @@ test('two residents share a discussion, like, reply and report from separate bro
   await page.getByRole('button', { name: 'New post' }).click();
   await register(page, 'Test Neighbour');
   await page.getByLabel('Your post').fill('Which day is market day in Mautuma?');
-  await page.getByRole('button', { name: 'Publish post' }).click();
-  const message = page.getByText('Which day is market day in Mautuma?');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  const message = page.locator('.message-copy').filter({hasText:'Which day is market day in Mautuma?'});
   await expect(message).toBeVisible();
   const reader = await browser.newPage();
   await reader.goto('/community/groups/');
@@ -33,31 +33,47 @@ test('two residents share a discussion, like, reply and report from separate bro
   await group.getByRole('button', { name: 'Join group' }).click();
   await register(reader, 'Test Reader');
   await group.getByRole('link').click();
-  const post = reader.getByRole('article').filter({ hasText: 'Which day is market day' });
+  const post = reader.getByRole('article').filter({has:reader.locator('.message-copy').filter({hasText:'Which day is market day'})});
+  await post.getByRole('button',{name:'Message options'}).click();
   await post.getByRole('button', { name: 'Like' }).click();
   await expect(post.getByRole('button', { name: 'Liked 1' })).toBeVisible();
   await post.getByRole('button', { name: 'Reply' }).click();
   await reader.getByLabel('Your reply').fill('I will check with a neighbour.');
   await reader.getByRole('button', { name: 'Post reply' }).click();
-  await expect(post.getByRole('button', { name: 'Replies 1' })).toBeVisible();
+  await expect(reader.getByRole('blockquote')).toHaveText('Which day is market day in Mautuma?');
+  await expect(page.getByText('I will check with a neighbour.',{exact:true})).toBeVisible({timeout:18000});
+  if(process.env.CHAT_PREVIEW){
+    await page.getByRole('button',{name:'Use essential only'}).click();
+    await reader.getByRole('button',{name:'Use essential only'}).click();
+    await reader.screenshot({path:'.wrangler/chat-desktop.png'});
+    await page.screenshot({path:'.wrangler/chat-phone.png'});
+  }
+  await post.getByRole('button',{name:'Message options'}).click();
   await post.getByRole('button', { name: 'Report' }).click();
   await reader.getByRole('button', { name: 'Send report' }).click();
   await expect(post.getByRole('button', { name: 'Reported' })).toBeVisible();
-  await reader.close();
+  await reader.goto('/');
+  await expect(reader.getByRole('link',{name:'Open chats'})).toBeVisible();
+
   await page.reload();
-  await page.getByRole('button', { name: 'Replies 1' }).click();
-  await expect(page.getByText('I will check with a neighbour.')).toBeVisible();
+  await expect(page.getByText('I will check with a neighbour.',{exact:true})).toBeVisible();
   await page.context().setOffline(true);
   await expect(page.getByText(/Showing saved messages/).first()).toBeVisible();
   await expect(message).toBeVisible();
-  await page.getByRole('button', { name: 'Write a draft' }).click();
+
   await page.getByLabel('Your post').fill('Saved until connected');
   await expect(page.getByText('Draft saved on this device')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Publish post' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Send message' })).toBeDisabled();
   await page.context().setOffline(false);
-  await expect(page.getByRole('button', { name: 'Publish post' })).toBeEnabled();
-  await page.getByRole('button', { name: 'Publish post' }).click();
-  await expect(page.getByText('Saved until connected')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send message' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.getByText('Saved until connected',{exact:true})).toBeVisible();
+  await reader.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  const notification=reader.getByRole('link',{name:/Open chats.*New messages/});
+  await expect(notification).toBeVisible();
+  await notification.click();
+  await expect(reader.getByText('Saved until connected',{exact:true})).toBeVisible();
+  await reader.close();
 });
 
 test('only staff publish read-only announcements to the selected ward', async ({ page, browser }) => {
@@ -85,6 +101,7 @@ test('community pages fit a narrow phone with large Kiswahili text', async ({ pa
   test.slow();
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/community/');
+  await page.goto('/');
   await page.getByRole('button', { name: 'Larger text' }).click();
   await page.getByRole('button', { name: 'Switch to Kiswahili' }).click();
   for (const path of ['/community/', '/community/groups/', '/announcements/']) {

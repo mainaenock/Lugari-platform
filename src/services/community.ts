@@ -6,11 +6,11 @@ import { translate } from '@/lib/strings';
 
 export type Member = { id: number; name: string; staff: number; groups: string[] };
 export type Entry = {
-  id: number; name: string; staff: number; kind: 'welcome' | 'post' | 'reply' | 'notice';
+  id: number; quote?:string; name: string; staff: number; kind: 'welcome' | 'post' | 'reply' | 'notice';
   title: string; body: string; ward: string; created: number; likes: number; replies: number;
   mine: number; liked: number; reported: number; reasons?: string;
 };
-export type View = 'feed' | 'groups' | 'announcements' | 'replies' | 'reports';
+export type View = 'chat' | 'feed' | 'groups' | 'announcements' | 'replies' | 'reports';
 type Page = { entries: Entry[]; me: Member | null; groups: { ward: string; total: number }[]; more: boolean };
 export type Fields = Record<string, string | number>;
 export type Change = (data: Fields) => Promise<boolean>;
