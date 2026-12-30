@@ -1,5 +1,35 @@
 import { expect, test } from '@playwright/test';
 
+test('mobile shortcuts, ward controls and chat selection', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/');
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  await expect(page.locator('.home-shortcuts')).toBeHidden();
+  await expect(page.locator('.account-avatar')).toBeVisible();
+  await expect(page.locator('.chat-launch')).toHaveAttribute('href', '/community/groups/');
+  await expect(page.locator('.primary-nav').getByRole('link', { name: 'Chat' })).toHaveAttribute('href', '/community/groups/');
+  await menu.click();
+  await expect(page.getByRole('dialog').getByRole('link', { name: 'Find a job' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByLabel('Select your ward').selectOption('mautuma');
+  await page.getByRole('button', { name: 'Go', exact: true }).click();
+  await expect(page.locator('.ward-title h1')).toHaveText('Mautuma Ward');
+  await expect(page.locator('.ward-title')).toHaveCSS('display', 'block');
+  expect((await page.locator('.ward-title').boundingBox())!.height).toBeLessThan(58);
+  await expect(page.locator('.ward-services')).not.toHaveAttribute('open');
+  await page.locator('.ward-services summary').click();
+  await expect(page.locator('.ward-services a').first()).toBeVisible();
+  await page.locator('.ward-title a').click();
+  await expect(page).toHaveURL(/\/wards\/$/);
+  await page.locator('.ward-choice').first().click();
+  await menu.click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Chat', exact: true }).click();
+  await expect(page.locator('.chat-list section')).toHaveCount(7);
+  await expect(page.locator('.chat-room')).toHaveCount(0);
+  await page.locator('.chat-list section').first().getByRole('link').click();
+  await expect(page.locator('.chat-room')).toBeVisible();
+});
+
 test('phone finder fits one row and headlines wrap naturally', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');

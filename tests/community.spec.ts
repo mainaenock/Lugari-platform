@@ -72,6 +72,8 @@ test('two residents share a discussion, like, reply and report from separate bro
   const notification=reader.getByRole('link',{name:/Open chats.*New messages/});
   await expect(notification).toBeVisible();
   await notification.click();
+  await expect(reader).toHaveURL(/community\/groups\/$/);
+  await group.getByRole('link').click();
   await expect(reader.getByText('Saved until connected',{exact:true})).toBeVisible();
   const box=page.getByLabel('Your post');
   await box.fill('Asante sana');

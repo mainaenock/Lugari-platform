@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from './link';
+import { UserRound } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { send, useText, type Fields } from '@/services/community';
 import { setPreference } from '@/services/local';
@@ -51,7 +52,11 @@ export function useAccount() {
 export function AccountLink() {
   const {account} = useAccount();
   const t = useText();
-  return <Link className="text-link" href={account ? '/account/' : '/sign-in/'}>{t(account ? 'My account' : 'Sign in')}</Link>;
+  const label = t(account ? 'My account' : 'Sign in');
+  const initial = account?.name?.trim().slice(0, 1).toUpperCase();
+  return <Link className="account-avatar" href={account ? '/account/' : '/sign-in/'} aria-label={label} title={label}>
+    <span aria-hidden="true">{initial || <UserRound size={20} />}</span>
+  </Link>;
 }
 
 export function Credentials({registration=false,ward='',complete}:{registration?:boolean;ward?:string;complete?:()=>void}) {

@@ -1,11 +1,11 @@
 export const primaryLinks = [
-  ['Home', '/'], ['News', '/news/'], ['Chat', '/community/'], ['My ward', '/wards/'], ['Services', '/services/'], ['Projects', '/projects/'],
+  ['Home', '/'], ['News', '/news/'], ['Chat', '/community/groups/'], ['My ward', '/wards/'], ['Services', '/services/'], ['Projects', '/projects/'],
 ] as const;
 
 export function sectionFor(path: string) {
   const section = path.split('/')[1];
   if (!section) return '/';
-  if (section === 'announcements' || (section === 'community' && !path.startsWith('/community/issues'))) return '/community/';
+  if (section === 'announcements' || (section === 'community' && !path.startsWith('/community/issues'))) return '/community/groups/';
   if (section === 'wards') return '/wards/';
   if (['news', 'events', 'alerts', 'live'].includes(section)) return '/news/';
   if (['projects', 'data', 'reports', 'commitments'].includes(section)) return '/projects/';
@@ -34,7 +34,7 @@ export const groups = [
     ['Request an appointment', '/appointments/'], ['Have your say', '/public-participation/'],
   ] },
   { id: 'community', label: 'Chat', title: 'Chat', links: [
-    ['Chat', '/community/'], ['Ward groups', '/community/groups/'], ['Development projects', '/projects/'],
+    ['Chat', '/community/groups/'], ['All Lugari', '/community/'], ['Development projects', '/projects/'],
     ['Events', '/events/'], ['Culture and community', '/community/culture/'], ['Sports', '/sports/'],
     ['Lugari Live', '/live/'], ['Announcements', '/announcements/'],
   ] },

@@ -138,13 +138,6 @@ export function WardChoice({ slug, name }: { slug: string; name: string }) {
   </Link>;
 }
 
-export function SaveWard({ slug }: { slug: string }) {
-  const saved = useSimulation().preferences.ward === slug;
-  return saved
-    ? <span className="success"><Check size={20} className="inline" /> <Translate>My ward</Translate></span>
-    : <button className="btn" onClick={() => setPreference('ward', slug)}><Translate>Save my ward</Translate></button>;
-}
-
 export function CookieConsent() {
   const { preferences } = useSimulation();
   if (preferences.consent) return null;

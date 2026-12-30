@@ -3,7 +3,7 @@
 import { useEffect, useRef, type CSSProperties, type FormEvent } from 'react';
 import Link from '@/components/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { Bell, BriefcaseBusiness, House, Landmark, MapPin, Moon, Newspaper, Search, Signal, Sun, MessagesSquare, X } from 'lucide-react';
+import { ArrowRight, ChevronRight, GraduationCap, Menu, MessageSquareWarning, School, Sprout, Store, Users, Bell, BriefcaseBusiness, House, Landmark, MapPin, Moon, Newspaper, Search, Signal, Sun, MessagesSquare, X } from 'lucide-react';
 import { footerLinks, primaryLinks, sectionFor } from '@/lib/navigation';
 import { tenant } from '@/lib/tenant';
 import { translate } from '@/lib/strings';
@@ -40,6 +40,49 @@ export function SearchBar({ compact = false, onSearch, initial }: { compact?: bo
     <input aria-label={translate(preferences.language, 'Search The Lugarian')} placeholder={translate(preferences.language, 'Search The Lugarian…')} name="q" type="search" defaultValue={initial} maxLength={100} required />
     <button className="btn" type="submit"><Translate>Search</Translate></button>
   </form>;
+}
+
+const shortcuts = [
+  { label: 'Chat', href: '/community/groups/', icon: Users },
+  { label: 'Find a job', href: '/jobs/', icon: BriefcaseBusiness },
+  { label: 'Bursary forms', href: '/education/', icon: GraduationCap },
+  { label: 'Find a school', href: '/schools/', icon: School },
+  { label: 'Farming and markets', href: '/agriculture/', icon: Sprout },
+  { label: 'Find a business', href: '/businesses/', icon: Store },
+  { label: 'Report a problem', href: '/report/', icon: MessageSquareWarning },
+];
+
+export function ShortcutLinks({ close }: { close?: () => void }) {
+  return <>
+    {shortcuts.map(({ href, label, icon: Icon }) => <Link className="task-row" key={href} href={href} onClick={close}>
+      <Icon size={25} strokeWidth={1.7} aria-hidden="true" />
+      <Translate>{label}</Translate>
+      <ChevronRight size={21} aria-hidden="true" />
+    </Link>)}
+    <Link className="text-link" href="/services/" onClick={close}><Translate>All services</Translate><ArrowRight size={20} /></Link>
+  </>;
+}
+
+function ShortcutMenu() {
+  const menu = useRef<HTMLDialogElement>(null);
+  const { preferences } = useSimulation();
+  const close = () => menu.current?.close();
+  return <>
+    <button type="button" className="icon-button menu-trigger" aria-label={translate(preferences.language, 'Menu')}
+      aria-haspopup="dialog" aria-controls="shortcut-menu" onClick={() => menu.current?.showModal()}>
+      <Menu size={24} />
+    </button>
+    <dialog ref={menu} id="shortcut-menu" className="dialog shortcut-menu" aria-labelledby="shortcut-title"
+      onClick={event => { if (event.target === event.currentTarget) close(); }}>
+      <div className="dialog-inner">
+        <div className="split">
+          <h2 id="shortcut-title"><Translate>What do you need?</Translate></h2>
+          <button type="button" className="icon-button" aria-label={translate(preferences.language, 'Close')} onClick={close}><X /></button>
+        </div>
+        <ShortcutLinks close={close} />
+      </div>
+    </dialog>
+  </>;
 }
 
 const navIcons = [House, Newspaper, MessagesSquare, MapPin, BriefcaseBusiness, Landmark];
@@ -103,6 +146,7 @@ export function Header() {
         <Link className="notices-link" href="/alerts/" aria-label={t('Important notices')}>
           <Bell size={21} /><span>{t('Notices')}</span>
         </Link>
+        <ShortcutMenu />
       </div>
     </div></header>
     <dialog id="global-search" className="dialog" ref={dialog} aria-labelledby="global-search-title" onClick={event => { if (event.target === dialog.current) close(); }}>

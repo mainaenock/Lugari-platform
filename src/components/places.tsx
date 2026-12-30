@@ -1,7 +1,7 @@
 import Link from '@/components/link';
-import { ArrowRight, ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronRight } from 'lucide-react';
 import { MapPanel, PageHeading } from './content';
-import { LocalDate, LocalImage, SaveWard, Translate, WardChoice } from './preferences';
+import { LocalDate, LocalImage, BackLink, Translate, WardChoice } from './preferences';
 import { LatestAnnouncement } from './latest-announcement';
 import { LocalAnnouncements } from './editors';
 import { SectionTabs, type Topic } from './section-tabs';
@@ -50,8 +50,8 @@ function WardListing({ label, href, items }: { label: string; href: string; item
 }
 
 function WardServices({ slug }: { slug: string }) {
-  return <aside className="task-column">
-    <h2><Translate>Ward services</Translate></h2>
+  return <details className="task-column ward-services">
+    <summary><Translate>Ward services</Translate><ChevronDown size={20} aria-hidden="true" /></summary>
     {[
       ['Ward group', '/community/?ward=' + slug], ['Announcements', '/announcements/?ward=' + slug],
       ['Important notices', '/alerts/'], ['Public offices and groups', '/organizations/'],
@@ -60,7 +60,7 @@ function WardServices({ slug }: { slug: string }) {
     ].map(([title, href]) => <Link className="task-row" href={href} key={href}>
       <Translate>{title}</Translate><ChevronRight size={20} aria-hidden="true" />
     </Link>)}
-  </aside>;
+  </details>;
 }
 
 export function WardPage({ ward }: { ward: Ward }) {
@@ -100,10 +100,10 @@ export function WardPage({ ward }: { ward: Ward }) {
   });
 
   return <>
-    <PageHeading title={ward.name + ' Ward'} parent={{ label: 'Wards', href: '/wards/' }}>
-      <SaveWard slug={ward.slug} />
-      <Link className="quiet-button" href="/wards/"><Translate>Change ward</Translate></Link>
-    </PageHeading>
+    <div className="ward-title"><div className="wrap">
+      <BackLink parent={{ label: 'Wards', href: '/wards/' }} />
+      <h1><Translate>{ward.name + ' Ward'}</Translate></h1>
+    </div></div>
     <SectionTabs name="Ward sections" topics={topics} aside={<WardServices slug={ward.slug} />} />
   </>;
 }
