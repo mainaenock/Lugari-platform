@@ -7,7 +7,7 @@ import { ArrowRight, ChevronRight, GraduationCap, Menu, MessageSquareWarning, Sc
 import { footerLinks, primaryLinks, sectionFor } from '@/lib/navigation';
 import { tenant } from '@/lib/tenant';
 import { translate } from '@/lib/strings';
-import { AccountLink } from './accounts';
+import { AccountLink, SignOut, useAccount } from './accounts';
 import { rememberSearch, setPreference, useSimulation } from '@/services/local';
 import { ChatLauncher } from './chat-launcher';
 import { Translate } from './preferences';
@@ -64,24 +64,28 @@ export function ShortcutLinks({ close }: { close?: () => void }) {
 }
 
 function ShortcutMenu() {
-  const menu = useRef<HTMLDialogElement>(null);
+  const menu = useRef<HTMLElement>(null);
   const { preferences } = useSimulation();
-  const close = () => menu.current?.close();
+  const { account } = useAccount();
+  const close = () => menu.current?.hidePopover();
+  const t = (label: string) => translate(preferences.language, label);
   return <>
-    <button type="button" className="icon-button menu-trigger" aria-label={translate(preferences.language, 'Menu')}
-      aria-haspopup="dialog" aria-controls="shortcut-menu" onClick={() => menu.current?.showModal()}>
+    <AccountLink account={account} />
+    <button type="button" className="icon-button menu-trigger" aria-label={t('Menu')}
+      popoverTarget="shortcut-menu">
       <Menu size={24} />
     </button>
-    <dialog ref={menu} id="shortcut-menu" className="dialog shortcut-menu" aria-labelledby="shortcut-title"
-      onClick={event => { if (event.target === event.currentTarget) close(); }}>
-      <div className="dialog-inner">
-        <div className="split">
-          <h2 id="shortcut-title"><Translate>What do you need?</Translate></h2>
-          <button type="button" className="icon-button" aria-label={translate(preferences.language, 'Close')} onClick={close}><X /></button>
-        </div>
+    <nav ref={menu} popover="auto" id="shortcut-menu" className="shortcut-menu" aria-label={t('Menu')}>
+      <div className="drawer-head">
+        <AccountLink account={account} close={close} />
+        <button type="button" className="icon-button" aria-label={t('Close')} popoverTarget="shortcut-menu" popoverTargetAction="hide"><X /></button>
+        {account && <SignOut onDone={close} />}
+      </div>
+      <div className="drawer-links">
+        <h2>{t('What do you need?')}</h2>
         <ShortcutLinks close={close} />
       </div>
-    </dialog>
+    </nav>
   </>;
 }
 
@@ -141,7 +145,7 @@ export function Header() {
           </Link>;
         })}
       </nav>
-      <div className="header-actions"><AccountLink />
+      <div className="header-actions">
         {path !== '/' && <button className="icon-button" onClick={() => dialog.current?.showModal()} aria-label={t('Search')}><Search size={23} /></button>}
         <Link className="notices-link" href="/alerts/" aria-label={t('Important notices')}>
           <Bell size={21} /><span>{t('Notices')}</span>

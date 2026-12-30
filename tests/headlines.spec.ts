@@ -5,12 +5,15 @@ test('mobile shortcuts, ward controls and chat selection', async ({ page }) => {
   await page.goto('/');
   const menu = page.getByRole('button', { name: 'Menu', exact: true });
   await expect(page.locator('.home-shortcuts')).toBeHidden();
-  await expect(page.locator('.account-avatar')).toBeVisible();
+  await expect(page.locator('.header-actions > .profile-link')).toBeHidden();
+  const drawer = page.getByRole('navigation', { name: 'Menu' });
   await expect(page.locator('.chat-launch')).toHaveAttribute('href', '/community/groups/');
   await expect(page.locator('.primary-nav').getByRole('link', { name: 'Chat' })).toHaveAttribute('href', '/community/groups/');
   await menu.click();
-  await expect(page.getByRole('dialog').getByRole('link', { name: 'Find a job' })).toBeVisible();
+  await expect(drawer.getByRole('link', { name: 'Find a job' })).toBeVisible();
+  await expect(drawer.getByRole('link', { name: 'Sign in' })).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
   await page.getByLabel('Select your ward').selectOption('mautuma');
   await page.getByRole('button', { name: 'Go', exact: true }).click();
   await expect(page.locator('.ward-title h1')).toHaveText('Mautuma Ward');
@@ -23,7 +26,7 @@ test('mobile shortcuts, ward controls and chat selection', async ({ page }) => {
   await expect(page).toHaveURL(/\/wards\/$/);
   await page.locator('.ward-choice').first().click();
   await menu.click();
-  await page.getByRole('dialog').getByRole('link', { name: 'Chat', exact: true }).click();
+  await drawer.getByRole('link', { name: 'Chat', exact: true }).click();
   await expect(page.locator('.chat-list section')).toHaveCount(7);
   await expect(page.locator('.chat-room')).toHaveCount(0);
   await page.locator('.chat-list section').first().getByRole('link').click();

@@ -164,7 +164,7 @@ test('project filters, empty state and opportunity save', async ({ page }) => {
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
   await enterRole(page, 'resident');
-  await page.getByRole('navigation', { name: 'Resident workspace' }).getByRole('link', { name: 'Saved items' }).click();
+  await page.getByRole('navigation', { name: 'Your account' }).getByRole('link', { name: 'Saved items' }).click();
   await expect(page.getByRole('link', { name: 'Lugari NG-CDF Bursary Guide' })).toBeVisible();
 });
 

@@ -2,13 +2,12 @@
 
 import { useState } from 'react';
 import Link from '@/components/link';
-import { Bell, BriefcaseBusiness, ClipboardList, MapPin } from 'lucide-react';
 import { catalog, resourceUrl } from '@/services/catalog';
 import { caseTrackerUrl, clearLocal, setPreference, toggleList, updateLocal, useSimulation } from '@/services/local';
 import { formatDate } from '@/lib/format';
 import { wardName } from '@/lib/tenant';
 import type { ConsentRecord } from '@/lib/types';
-import { Empty, Metric, ResourceGrid, SectionHeading } from './content';
+import { Empty, ResourceGrid, SectionHeading } from './content';
 
 
 const topics = ['Community information', 'My ward', 'Jobs', 'Bursaries', 'Education', 'Agriculture', 'Business offers', 'Events', 'Leadership updates', 'Emergency alerts'];
@@ -34,7 +33,7 @@ export function SubscriptionSettings() {
           updateLocal(current => ({ ...current, subscriptions: { ...current.subscriptions, marketing } }));
           setSaved('Marketing preference saved.');
         }} />Allow sponsored offers</label>
-        <p className="small muted">These preferences are local. Manage future ward SMS in account settings.</p>
+        <p className="small muted">These preferences are local. Manage future ward SMS above.</p>
       </fieldset>
     </div>
     <div className="button-row"><button className="quiet-button" onClick={() => {
@@ -82,12 +81,6 @@ export function ResidentView({ section }: { section: string }) {
   const reminders = catalog.list().filter(item => state.reminders.includes(resourceUrl(item)));
   if (section === 'subscriptions') return <SubscriptionSettings />;
   if (section === 'privacy') return <PrivacyCenter />;
-  if (section === 'settings') return <div className="panel flow">
-    <h2>Site preferences</h2>
-    <label className="check"><input type="checkbox" checked={state.preferences.saver} onChange={event => setPreference('saver', event.target.checked)} />Data saver</label>
-    <label className="check"><input type="checkbox" checked={state.preferences.theme === 'dark'} onChange={event => setPreference('theme', event.target.checked ? 'dark' : 'light')} />Dark theme</label>
-    <label className="field">Language<select value={state.preferences.language} onChange={event => setPreference('language', event.target.value === 'sw' ? 'sw' : 'en')}><option value="en">English</option><option value="sw">Kiswahili</option></select></label>
-  </div>;
   if (section === 'saved') return saved.length ? <ResourceGrid items={saved} /> : <Empty title="No saved items yet"><Link className="btn" href="/opportunities/">Find opportunities</Link></Empty>;
   if (section === 'reports') return <div className="flow"><Link className="btn" href="/report/">Report an issue</Link>
     {state.cases.map(item => <article className="panel split" key={item.reference}><div><h3><Link href={caseTrackerUrl(item.reference)}>{item.reference}</Link></h3><p className="small muted">{item.category} · {wardName(item.ward)}</p></div><span className="status">{item.status}</span></article>)}
@@ -108,11 +101,5 @@ export function ResidentView({ section }: { section: string }) {
         {items.length ? <ResourceGrid items={items} /> : <p className="muted">There are no matching records in the directory.</p>}</section>;
     })}<div className="button-row"><Link className="text-link" href="/account/reports/">Your reports</Link><Link className="text-link" href="/account/saved/">Saved opportunities</Link></div>
   </div>;
-  return <div className="flow">
-    <h2>On this device</h2>
-    <div className="metric-grid"><Metric value={ward || 'Select'} label="My ward" /><Metric value={saved.length} label="Saved items" /><Metric value={state.cases.length} label="Reports" /><Metric value={state.subscriptions.channels.length} label="Alert channels" /></div>
-    <div className="action-grid resident-actions">{[{ icon: MapPin, title: 'My ward', href: '/account/my-ward/' }, { icon: ClipboardList, title: 'My reports', href: '/account/reports/' }, { icon: BriefcaseBusiness, title: 'Saved items', href: '/account/saved/' }, { icon: Bell, title: 'Subscriptions', href: '/account/subscriptions/' }].map(({ icon: Icon, title, href }) => <Link key={href} className="quick-action" href={href}><span className="action-icon"><Icon size={19} /></span>{title}</Link>)}</div>
-    <SectionHeading title={ward ? 'Opportunities near ' + ward : 'Explore opportunities'} href="/opportunities/" /><ResourceGrid items={resources.filter(item => item.kind === 'opportunities').slice(0, 3)} />
-    {reminders.length > 0 && <><SectionHeading title="Your reminders" /><ResourceGrid items={reminders} /></>}
-  </div>;
+  return null;
 }

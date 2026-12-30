@@ -1,4 +1,10 @@
 const swahili: Record<string, string> = {
+  'Your account': 'Akaunti yako',
+  'Edit profile': 'Hariri wasifu',
+  'My reports': 'Ripoti zangu',
+  'Saved items': 'Vilivyohifadhiwa',
+  'Ward SMS': 'SMS za wadi',
+  'Communication preferences': 'Mapendeleo ya mawasiliano',
   'Before': 'Kabla', 'After': 'Baada',
   'Phone number': 'Nambari ya simu', 'Password': 'Nenosiri', 'Email (optional)': 'Barua pepe (si lazima)',
   'Use at least 8 characters.': 'Tumia angalau herufi 8.',

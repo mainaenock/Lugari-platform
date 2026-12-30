@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from './link';
-import { UserRound } from 'lucide-react';
+import { UserRound, Pencil, LogOut, ChevronDown, Bookmark, ClipboardList, ChevronRight, ShieldCheck, Bell, Store, BriefcaseBusiness } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { send, useText, type Fields } from '@/services/community';
 import { setPreference } from '@/services/local';
@@ -49,13 +49,17 @@ export function useAccount() {
   return {account,failed};
 }
 
-export function AccountLink() {
-  const {account} = useAccount();
+function Avatar({ name }: { name?: string }) {
+  const initial = name?.trim().slice(0, 1).toUpperCase();
+  return <span className="account-avatar" aria-hidden="true">{initial || <UserRound size={20} />}</span>;
+}
+
+export function AccountLink({account, close}: {account?: Account | null; close?: () => void}) {
   const t = useText();
   const label = t(account ? 'My account' : 'Sign in');
-  const initial = account?.name?.trim().slice(0, 1).toUpperCase();
-  return <Link className="account-avatar" href={account ? '/account/' : '/sign-in/'} aria-label={label} title={label}>
-    <span aria-hidden="true">{initial || <UserRound size={20} />}</span>
+  return <Link className="profile-link" href={account ? '/account/' : '/sign-in/'} onClick={close} aria-label={label} title={label}>
+    <Avatar name={account?.name} />
+    {close && <span>{account && <strong>{account.name}</strong>}{label}</span>}
   </Link>;
 }
 
@@ -101,16 +105,17 @@ export function SignIn({registration=false}:{registration?:boolean}) {
   return <div className="panel flow account-form">{account ? <><Link className="btn" href="/account/">My account</Link><SignOut/></> : <Credentials registration={registration}/>}</div>;
 }
 
-export function SignOut() {
+export function SignOut({onDone}: {onDone?: () => void}) {
+  const t=useText();
   const router=useRouter();
   const [error,setError]=useState('');
-  return <><button className="text-link" onClick={async()=>{
-    try { await send({action:'logout'}); window.dispatchEvent(new Event('account-change')); router.replace('/sign-in/'); }
+  return <><button type="button" className="text-link sign-out" onClick={async()=>{
+    try { await send({action:'logout'}); onDone?.(); window.dispatchEvent(new Event('account-change')); router.replace('/sign-in/'); }
     catch(err){setError(message(err));}
-  }}>Sign out</button>{error && <p role="alert">{error}</p>}</>;
+  }}><LogOut size={16} aria-hidden="true"/>{t('Sign out')}</button>{error && <p role="alert">{error}</p>}</>;
 }
 
-export function Profile({account:a}:{account:Account}) {
+export function Profile({account:a, smsOnly=false}:{account:Account; smsOnly?:boolean}) {
   const t=useText();
   const [error,setError]=useState('');
   const router=useRouter();
@@ -118,12 +123,23 @@ export function Profile({account:a}:{account:Account}) {
     event.preventDefault();
     const {business,employer,...values}=fields(event);
     try {
-      await send({...values,action:'profile',kind:profileKind(!!business,!!employer),sms:values.sms?1:0});
-      setPreference('ward',values.ward);
+      if (smsOnly) {
+        await send({action:'profile',kind:a.kind!,ward:a.ward,email:a.email || '',sms:values.sms?1:0});
+      } else {
+        await send({...values,action:'profile',kind:profileKind(!!business,!!employer),sms:a.kind ? a.sms : Number(!!values.sms)});
+        setPreference('ward',values.ward);
+      }
       window.dispatchEvent(new Event('account-change'));
       router.replace('/account/');
     } catch(err){setError(message(err));}
   }
+  const smsChoice = <label className="check"><input type="checkbox" name="sms" defaultChecked={!!a.sms}/>{t('Send me ward updates by SMS when the service launches.')}</label>;
+  if (smsOnly) return <form className="panel flow" onSubmit={save}>
+    <h2>{t('Ward SMS')}</h2>
+    {smsChoice}
+    {error && <p role="alert">{error}</p>}
+    <button className="btn">{t('Save changes')}</button>
+  </form>;
   return <form className="panel flow" onSubmit={save}>
     <h2>{t(a.kind?'Account details':'How will you use The Lugarian?')}</h2>
     <fieldset className="flow-tight">
@@ -141,16 +157,16 @@ export function Profile({account:a}:{account:Account}) {
       <label className="field">{t('Ward')}<select name="ward" defaultValue={a.ward} required><WardOptions/></select></label>
       <label className="field">{t('Email (optional)')}<input type="email" name="email" defaultValue={a.email || ''} maxLength={254}/></label>
     </details>
-    <label className="check"><input type="checkbox" name="sms" defaultChecked={!!a.sms}/>{t('Send me ward updates by SMS when the service launches.')}</label>
+    {!a.kind && smsChoice}
     {error && <p role="alert">{error}</p>}
     <button className="btn">{t(a.kind?'Save changes':'Continue')}</button>
   </form>;
 }
 
-export function AccountTools({account:a}:{account:Account}) {
+export function AccountTools({account:a,overview=false}:{account:Account;overview?:boolean}) {
   const t=useText();
   const categories=advertCategories(a.kind);
-  const roles=[t('Resident'),...options.filter(([, ,category])=>categories.includes(category)).map(([,label])=>t(label))];
+  const roles=options.filter(([, ,category])=>categories.includes(category)).map(([,label])=>t(label));
   const [status,setStatus]=useState('');
   const [busy,setBusy]=useState(false);
   async function run(data:Fields,form?:HTMLFormElement) {
@@ -170,14 +186,34 @@ export function AccountTools({account:a}:{account:Account}) {
   }
   const [requestedRole,setRequestedRole]=useState('Project');
   return <>
-    <section className="panel flow-tight">
-      <div className="split"><h2>{a.name}</h2><span className="status">Account #{a.id}</span></div>
-      {!a.admin && <p>{roles.join(' · ')} · {wardName(a.ward)} · {a.sms?'Ward SMS enabled':'Ward SMS off'}</p>}
-      <div className="button-row">{!a.admin && <Link className="text-link" href="/account/settings/">Edit profile</Link>}
-        {!!a.staff && <Link className="text-link" href="/portal/dashboard/">Team workspace</Link>}
-        {!!a.admin && <Link className="text-link" href="/admin/dashboard/">Administration</Link>}
+    {overview && <>
+    <section className="profile-card">
+      <div className="profile-identity">
+        <Avatar name={a.name}/>
+        <h2>{a.name}</h2>
+        <SignOut/>
+      </div>
+      {!a.admin && <dl className="profile-facts">
+        <div><dt>{t('Ward')}</dt><dd>{wardName(a.ward)}</dd></div>
+        <div><dt>{t('Account type')}</dt><dd>{(roles.length ? roles : [t('Resident')]).map(role=><span key={role}>{role}</span>)}</dd></div>
+      </dl>}
+      <div className="profile-actions">
+        {!a.admin && <Link href="/account/settings/"><Pencil size={16}/>{t('Edit profile')}</Link>}
+        {!!a.staff && <Link href="/portal/dashboard/">Team workspace</Link>}
+        {!!a.admin && <Link href="/admin/dashboard/">Administration</Link>}
       </div>
     </section>
+    <nav className="profile-links" aria-label={t('Your account')}>
+      {[
+        {label:'Saved items',slug:'saved',icon:Bookmark},
+        {label:'My reports',slug:'reports',icon:ClipboardList},
+        {label:'Communication preferences',slug:'subscriptions',icon:Bell},
+        {label:'Privacy',slug:'privacy',icon:ShieldCheck},
+      ].map(({label,slug,icon:Icon})=><Link key={slug} href={'/account/'+slug+'/'}>
+        <Icon size={19}/>{t(label)}<ChevronRight size={17}/>
+      </Link>)}
+    </nav>
+    </>}
     {status && <p role="status" className="notice">{status}</p>}
     {a.assigned.map(slug=><form className="panel flow" key={slug} onSubmit={e=>submit(e,'progress')}>
       <h2>{title(slug)}</h2>
@@ -187,22 +223,6 @@ export function AccountTools({account:a}:{account:Account}) {
       <p className="small muted">Your public name and update will appear on the project page immediately.</p>
       <div className="button-row"><button className="btn" disabled={busy}>Publish progress</button><Link className="text-link" href={'/projects/'+slug+'/'}>View public page</Link></div>
     </form>)}
-    {!a.admin && <section className="panel flow-tight">
-      <h2>Special access</h2>
-      <p>{a.staff?'MP':a.assigned.length?'Project':'User'}</p>
-      {a.request ? <p className="notice">Awaiting verification · {a.request.role} {title(a.request.project)}</p> : <>
-        {a.decision?.event==='Request declined' && <p>Your previous request was declined.</p>}
-        <details><summary>Request MP or Project access</summary>
-          <form className="flow" onSubmit={e=>submit(e,'request-access')}>
-            <label className="field">Requested role<select name="role" value={requestedRole} onChange={e=>setRequestedRole(e.target.value)}><option>Project</option><option>MP</option></select></label>
-            {requestedRole==='Project' && <label className="field">Project<select required name="project"><option value="">Choose a project</option>{projects.map(p=><option key={p.slug} value={p.slug}>{p.title}</option>)}</select></label>}
-            <label className="field">Full name and responsibility<textarea required maxLength={400} name="note"/></label>
-            <p className="small muted">The site owner will check your identity before granting access. Do not include passwords or ID numbers.</p>
-            <button className="btn" disabled={busy}>Request verification</button>
-          </form>
-        </details>
-      </>}
-    </section>}
     {!!a.staff && <>
       <section className="panel flow"><h2>Ward contacts</h2><p className="small muted">Registration and SMS preferences only. Numbers have not been verified. Messaging is not active.</p>
         {tenant.wards.map(w=>{const row=a.totals.find(r=>r.ward===w.slug);return <p key={w.slug}>{w.name} · {row?.total||0} accounts · {row?.opted||0} opted in</p>;})}
@@ -216,8 +236,10 @@ export function AccountTools({account:a}:{account:Account}) {
     {!a.admin && categories.map(category=>{
       const business=category==='businesses';
       const heading=t(business?'My business':'Post a job');
-      return <form key={category} className="panel flow" aria-label={heading} onSubmit={e=>submit(e,'advertise')}>
-        <h2>{heading}</h2>
+      const Icon=business?Store:BriefcaseBusiness;
+      return <details className="profile-fold" key={category}>
+        <summary><Icon size={19}/>{heading}<ChevronDown size={18}/></summary>
+        <form className="flow" aria-label={heading} onSubmit={e=>submit(e,'advertise')}>
         <input type="hidden" name="category" value={category}/>
         <label className="field">{t(business?'Your business':'Job title')}
           <input name="title" required maxLength={100} placeholder={t(business?'Enter your business name':'Enter the job title')}/>
@@ -228,9 +250,24 @@ export function AccountTools({account:a}:{account:Account}) {
         </label>
         <p>{t('Once approved, this will appear in')} <Link className="text-link" href={'/'+category+'/'}>{t(business?'Businesses':'Jobs')}</Link>. {t('Only include contact details you want to publish.')}</p>
         <button disabled={busy} className="btn">{t('Submit for review')}</button>
-      </form>;
+        </form>
+      </details>;
     })}
-    {a.ads.map(ad=><p key={ad.id}>{t(ad.category==='businesses'?'My business':'Job')} · {ad.title} · {ad.status}</p>)}
+    {!a.admin && <section className="profile-access">
+      {a.request ? <p className="notice">Awaiting verification · {a.request.role} {title(a.request.project)}</p> : <>
+        {a.decision?.event==='Request declined' && <p>Your previous request was declined.</p>}
+        <details className="profile-fold"><summary><ShieldCheck size={19}/>Request MP or Project access<ChevronDown size={18}/></summary>
+          <form className="flow" onSubmit={e=>submit(e,'request-access')}>
+            <label className="field">Requested role<select name="role" value={requestedRole} onChange={e=>setRequestedRole(e.target.value)}><option>Project</option><option>MP</option></select></label>
+            {requestedRole==='Project' && <label className="field">Project<select required name="project"><option value="">Choose a project</option>{projects.map(p=><option key={p.slug} value={p.slug}>{p.title}</option>)}</select></label>}
+            <label className="field">Full name and responsibility<textarea required maxLength={400} name="note"/></label>
+            <p className="small muted">The site owner will check your identity before granting access. Do not include passwords or ID numbers.</p>
+            <button className="btn" disabled={busy}>Request verification</button>
+          </form>
+        </details>
+      </>}
+    </section>}
+    {a.ads.map(ad=><div className="panel split" key={ad.id}><span>{ad.title}</span><span className="status">{ad.status}</span></div>)}
   </>;
 }
 

@@ -17,7 +17,7 @@ import { ResidentView } from './resident';
 
 import { AccountTools, Profile, SignIn, SignOut, useAccount } from './accounts';
 export type Area = keyof typeof privateGroups;
-const titles: Record<Area, string> = { account: 'Resident workspace', portal: 'Institution workspace', admin: 'Platform administration' };
+const titles = { portal: 'Institution workspace', admin: 'Platform administration' };
 
 export function Workspace({ area, section }: { area: Area; section: string }) {
   const {account,failed} = useAccount();
@@ -33,6 +33,14 @@ export function Workspace({ area, section }: { area: Area; section: string }) {
   if (!account.kind) return <div className="account-form flow"><Profile account={account}/><SignOut/></div>;
   if ((area==='admin' && !account.admin) || (area==='portal' && !account.staff))
     return <p className="notice">This workspace requires special access. <Link href="/account/">My account</Link></p>;
+  if (area==='account') {
+    if (!section) return <div className="profile-overview"><AccountTools account={account} overview/></div>;
+    if (section==='settings') return account.admin ? <Link href="/admin/dashboard/">Administration</Link> : <Profile account={account}/>;
+    return <div className="flow">
+      {!account.admin && section==='subscriptions' && <Profile account={account} smsOnly/>}
+      <ResidentView section={section}/>
+    </div>;
+  }
   const label = titles[area];
   return <div className="workspace">
     <aside>
@@ -42,14 +50,12 @@ export function Workspace({ area, section }: { area: Area; section: string }) {
         <nav className={show ? 'workspace-menu is-open' : 'workspace-menu'} aria-label={label}>
           {privateGroups[area].map(([title, slug]) => <Link href={'/' + area + '/' + (slug ? slug + '/' : '')} key={title} aria-current={section === slug ? 'page' : undefined}>{title}</Link>)}
         </nav>
-        {area!=='account' && <Link href="/account/">My account</Link>}
+        <Link href="/account/">My account</Link>
         <SignOut/>
       </div>
     </aside>
-    <div className="flow">{(area==='account' && !section || area==='admin' && ['dashboard','ads'].includes(section)) && <AccountTools account={account}/>}
-      {!account.admin && area==='account' && ['settings','subscriptions','my-ward'].includes(section) && <Profile account={account}/>}
-      {area === 'account' ? <ResidentView section={section} /> :
-      area==='portal' && ['projects','team'].includes(section) ? <AccountTools account={account}/> :
+    <div className="flow">{area==='admin' && ['dashboard','ads'].includes(section) && <AccountTools account={account}/>}
+      {area==='portal' && ['projects','team'].includes(section) ? <AccountTools account={account}/> :
       area === 'portal' ? <InstitutionView section={section} /> :
       section === 'media' ? <RecordDesk section="media" /> : <AdminView section={section} />}</div>
   </div>;
