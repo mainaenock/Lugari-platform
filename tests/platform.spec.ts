@@ -153,6 +153,8 @@ test('project filters, empty state and opportunity save', async ({ page }) => {
   await page.getByRole('combobox', { name: /^Category\b/ }).selectOption('Water');
   await expect(page.getByRole('heading', { name: 'No matches for these filters' })).toBeVisible();
   await page.getByRole('button', { name: 'Reset filters' }).click();
+  await expect(page.getByRole('link', { name: 'Mavaka Comprehensive School Classrooms' })).toBeVisible();
+  await page.getByRole('button', { name: 'Show more results' }).click();
   await expect(page.getByRole('link', { name: 'Manyonyi Solar Water Project' })).toBeVisible();
 
   await page.goto('/jobs/');

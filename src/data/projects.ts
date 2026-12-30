@@ -9,7 +9,99 @@ export const photo = (name: string, alt: string, caption = credit): MediaAsset =
 export const heroPhoto = photo('hero', 'Earthworks and a drainage crossing on the Majengo–Mugunga road in a tree-lined part of Lugari');
 export const historicalRoad = post + 'pfbid0Cf6VsJqrRo4TPZqps9zGcCtdTEta2gK5jxEdFF6SYoRAWVwEzr3jt85PHnG2LD1ml';
 
+export const bulletin = {
+  name: 'Nabii Nabwera public page · November project bulletin',
+  url: 'https://www.facebook.com/photo/?fbid=1645403477598250',
+};
+export const bulletinImage = photo('lugari-bulletin', 'The MP’s list of 13 Lugari developments ahead of the 30 November visit', 'Nabii Media Team, published 25 November 2026.');
+const update = (id: string) => ({ name: 'Nabii Nabwera public page', url: post + id });
+export const roadPhotos = [
+  photo('lugari-graded', 'Graded earth road with a strip of loose red soil along the shoulder'),
+  photo('lugari-surfaced', 'Dark road surface between red earth shoulders in Lugari'),
+];
+
+const novemberProjects: Project[] = [
+  {
+    slug: 'kivaywa-boys-facilities', title: 'Kivaywa Boys Senior School facilities', category: 'Education',
+    location: 'Kivaywa Boys Senior School',
+    summary: 'The MP reported the hostel at 70% and the twin laboratory at 90%. Work on a multipurpose facility was also underway.',
+    details: [
+      { heading: 'Student accommodation', text: 'The hostel figure covers construction progress. The bulletin gives no opening date or bed count.' },
+      { heading: 'Laboratories and shared facilities', text: 'The twin laboratory was the furthest along at 90%. The MP gave no percentage for the multipurpose facility.' },
+    ],
+  },
+  {
+    slug: 'chekalini-market', title: 'Chekalini Market', category: 'Markets', location: 'Chekalini', ward: 'chekalini', progress: 85,
+    summary: 'The MP put construction at Chekalini Market at 85% in November. The bulletin gave no date for traders to move in.',
+  },
+  {
+    slug: 'panpaper-market', title: 'Panpaper Market', category: 'Markets', location: 'Panpaper', progress: 90,
+    summary: 'The MP reported Panpaper Market at 90% in November. The update did not announce an opening date or stall allocations.',
+  },
+  {
+    slug: 'turbo-makutano-sikhendu', title: 'Turbo–Makutano–Sikhendu Road', category: 'Roads', location: 'Turbo via Makutano to Sikhendu',
+    summary: 'The MP listed work on the route linking Turbo and Sikhendu through Makutano as ongoing. The bulletin did not specify the distance surfaced.',
+  },
+  {
+    slug: 'mwamba-stage-punda-majengo-turbo', title: 'Mwamba Stage–Punda–Majengo–Turbo Road', category: 'Roads', location: 'Mwamba Stage to Turbo',
+    summary: 'Work continued on the route from Mwamba Stage through Punda and Majengo to Turbo, according to the November bulletin.',
+  },
+  {
+    slug: 'lugari-ttc-upgrade', title: 'Lugari TTC upgrade', category: 'Education', location: 'Lugari TTC', status: 'Reported activity' as const,
+    summary: 'The MP listed a KSh 100 million upgrade at Lugari Teacher Training College. The update gave no construction stage or amount spent.',
+  },
+  {
+    slug: 'lugari-kmtc-tuition-blocks', title: 'Lugari KMTC tuition blocks', category: 'Education', location: 'Lugari KMTC',
+    summary: 'The MP reported work on both phases of the tuition blocks at the Lugari campus of Kenya Medical Training College. Neither phase had a reported handover date.',
+  },
+  {
+    slug: 'lugari-last-mile', title: 'Lugari Last Mile electricity schemes', category: 'Electricity', location: 'Lugari constituency',
+    summary: 'The MP reported 31 Last Mile electricity schemes underway across Lugari. The figure counts schemes, not connected households.',
+  },
+].map(item => ({
+  kind: 'projects', trust: 'Source reported', date: '2026-11-25', status: 'In progress',
+  source: bulletin, gallery: [bulletinImage], ...item,
+}));
+
 export const projects: Project[] = [
+  {
+    kind: 'projects', slug: 'mavaka-comprehensive-school', title: 'Mavaka Comprehensive School Classrooms',
+    ward: 'chevaywa', category: 'Education', location: 'Mavaka, Chevaywa', date: '2026-12-08', status: 'In progress', trust: 'Source reported',
+    summary: 'Builders are putting up three classrooms at Mavaka Comprehensive School in Chevaywa Ward.',
+    source: update('pfbid02fKtEvfUa3jQUnmeD7auYj3hjWnyhSmBotJPoLpgefDequDY4RVaCimh72uncxrykl'),
+    image: photo('mavaka', 'Builders working along the low masonry walls of the Mavaka classroom block'),
+    details: [{ heading: '8 December 2026', text: 'The MP’s photographs show the walls rising from the concrete floor. Doorways and partitions mark out the rooms, with more building stone stacked nearby.' }],
+  },
+  {
+    kind: 'projects', slug: 'sipande-comprehensive-school', title: 'Sipande Comprehensive School Classrooms',
+    category: 'Education', location: 'Sipande', date: '2026-12-06', status: 'In progress', trust: 'Source reported',
+    summary: 'A red roof now covers the classroom block at Sipande, where the MP reported work on eight classrooms.',
+    source: update('pfbid0PRiTRo2tAdriAx5H2qh2g6oQTudXXbKXQKfwz9gT5hPnjtcLoiFUUSTkBaEksr9wl'),
+    image: photo('sipande', 'Workers outside the roofed classroom block at Sipande'),
+    details: [{ heading: '6 December 2026', text: 'The photos show window frames and doors in place and workers along the outside wall. The MP did not announce a handover date.' }],
+  },
+  {
+    kind: 'projects', slug: 'chevaywa-tvc', title: 'Chevaywa Technical and Vocational College expansion',
+    category: 'Education', ward: 'chevaywa', location: 'Matete', date: '2026-11-30', status: 'In progress', trust: 'Source reported',
+    summary: 'Chevaywa college marked the start of its engineering block as work continued on the administration block and 580-bed hostels.',
+    source: update('pfbid02angrNEZigJfW3XLHuVQq2crd8W7kjYF4YDCvsdTayuaFipZYyS6u1iuzGjnLxqxml'),
+    image: photo('chevaywa-visit', 'Visitors inspecting a building under construction at Chevaywa college in November'),
+    gallery: [photo('chevaywa-august', 'An earlier inspection at the administration block in August 2026'), bulletinImage],
+    details: [
+      { heading: '30 November 2026', text: 'MP Nabii Nabwera and President William Ruto visited the new Jitume Digital Hub and inspected the administration block and hostels. They laid the foundation stone for the engineering block. The MP described the investment as KSh 350 million.' },
+      { heading: '25 November 2026', text: 'The MP’s project bulletin listed work on the tuition block and student village as ongoing.' },
+      { heading: 'August 2026', text: 'An earlier inspection focused on the administration block. The MP also met trainers to discuss teaching standards and support for the college.' },
+    ],
+  },
+  ...novemberProjects,
+  {
+    kind: 'projects', slug: 'vuyika-comprehensive-school', title: 'Vuyika Comprehensive School Classrooms',
+    category: 'Education', ward: 'chevaywa', location: 'Vuyika, Chevaywa', date: '2026-06', status: 'In progress', trust: 'Source reported',
+    summary: 'A two-storey block at Vuyika Comprehensive School will house eight classrooms. The June photos show the ground-floor walls taking shape.',
+    source: update('pfbid08hY3DJPazjtbQKM4xbftzB4e8Vt4fkp161ALW6EPEtmQaVcrEfSwtnAsJL7LLoHul'),
+    image: photo('vuyika', 'Masons building the first walls at Vuyika Comprehensive School'),
+    gallery: [photo('vuyika-walls', 'Ground-floor classroom partitions at Vuyika')],
+  },
   {
     kind: 'projects', slug: 'manyonyi-solar-water-project', title: 'Manyonyi Solar Water Project',
     ward: 'lugari', category: 'Water', summary: 'A February 2026 update documented work on a solar-powered water installation in Manyonyi.',
@@ -63,7 +155,7 @@ export const projects: Project[] = [
     summary: 'The photo archive documents classroom buildings at Muyugi Primary School. The source gives limited information about the scope and funding.',
     source: { name: 'Nabii Nabwera public page', url: post + 'pfbid0ht33ZUgxtHm7618gj8saiYg1nyvvK6RDVna15E9Uk4n4baxVgppox3etqSQRFXBRl' },
     image: photo('muyugi-school', 'Orange classroom block and covered exterior walkway at Muyugi Primary School'),
-    gallery: [photo('muyugi-school-grounds', 'School grounds and shelter at Muyugi Primary School')],
+    gallery: [photo('muyugi-earthen', 'An earth-walled building at Muyugi Primary School'), photo('muyugi-school-grounds', 'School grounds and shelter at Muyugi Primary School')],
   },
   {
     kind: 'projects', slug: 'mahiga-comprehensive-school', title: 'Mahiga Comprehensive School Construction',

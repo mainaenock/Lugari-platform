@@ -1,6 +1,6 @@
 import { constituencySource, countySource } from '@/lib/tenant';
 import type { Resource } from '@/lib/types';
-import { photo, projects } from './projects';
+import { bulletin, bulletinImage, photo, projects, roadPhotos } from './projects';
 
 export const officialBursary = 'https://lugari.ngcdf.go.ke/wp-content/uploads/2021/07/LUGARI-CDF-BURSARY-APPLICATION-FORM.pdf';
 
@@ -14,9 +14,9 @@ const bursary: Resource = {
 
 const schools: Resource[] = [
   ...projects.filter(project => project.category === 'Education' && project.trust === 'Source reported').map(project => ({
-    kind: 'schools' as const, slug: project.slug, title: project.title.replace(/ (Classrooms|Construction|Building)$/, ''),
+    kind: 'schools' as const, slug: project.slug, title: project.title.replace(/ (Classrooms|Construction|Building|facilities|expansion|upgrade|tuition blocks)$/, ''),
     summary: 'Find the published source and development records for this school. Contact and enrolment details are unavailable in this directory.',
-    category: project.title.includes('High School') ? 'Secondary' : 'Primary & junior school', ward: project.ward,
+    category: /College|TTC|KMTC/.test(project.title) ? 'College' : /High School|Senior School/.test(project.title) ? 'Secondary' : 'Primary & junior school', ward: project.ward,
     trust: project.trust, source: project.source, image: project.image, date: project.date, location: project.location,
   })),
   { kind: 'schools', slug: 'lake-basin-comprehensive-school', title: 'Lake Basin Comprehensive School', category: 'Primary & junior school', ward: 'lugari', trust: 'Source reported', date: '2025-03-13',
@@ -25,6 +25,26 @@ const schools: Resource[] = [
 ];
 
 export const stories: Resource[] = [
+  { kind: 'news', slug: 'lugari-classrooms-december', title: 'Classroom work advances at Mavaka and Sipande', category: 'Education', date: '2026-12-08',
+    trust: 'Source reported', source: projects.find(p => p.slug === 'mavaka-comprehensive-school')!.source,
+    summary: 'Walls are rising at Mavaka in Chevaywa Ward. At Sipande, the classroom block already has a roof.',
+    details: projects.filter(p => ['mavaka-comprehensive-school', 'sipande-comprehensive-school'].includes(p.slug))
+      .map(p => ({ heading: p.title, text: p.summary })),
+    image: photo('mavaka', 'Mavaka classroom walls on 8 December'),
+    gallery: [photo('sipande', 'The Sipande classroom block on 6 December')] },
+  { kind: 'news', slug: 'lugari-road-photos', title: 'Lugari roadworks in pictures', category: 'Roads', date: '2026-11-25',
+    image: roadPhotos[1], gallery: [roadPhotos[0]], trust: 'Source reported',
+    source: { name: 'Nabii Nabwera public page', url: 'https://www.facebook.com/HonNabiiNabwera/posts/pfbid028LwZhChxVkgQzAEuQWpkG8P1aDz2XdmGUuJxUjZAvHfpFf8QZxtoUWiFeKG4Hb2Hl' },
+    summary: 'Two views from the MP’s November photo update show freshly graded earth and a new road surface.',
+    details: [{ heading: 'Where were the photos taken?', text: 'Nabii Nabwera shared both views on 25 November. His caption does not name the road or confirm that these are the same stretch. The photos alone cannot establish which route is complete.' }] },
+  { kind: 'news', slug: 'lugari-november-projects', title: 'Chekalini Market at 85% and Panpaper at 90%, MP reports', category: 'Markets', date: '2026-11-25',
+    trust: 'Source reported', source: bulletin, gallery: [bulletinImage],
+    summary: 'Nabii Nabwera’s November bulletin covers two markets, school buildings, roads and electricity across Lugari.',
+    details: [
+      { heading: 'Markets', text: 'The MP put Chekalini Market at 85% and Panpaper Market at 90%. The bulletin gives no opening dates.' },
+      { heading: 'Education', text: 'At Kivaywa Boys, the hostel stood at 70% and the twin laboratory at 90%. Work continued on the multipurpose facility. The bulletin also lists the Chevaywa college expansion, a KSh 100 million upgrade at Lugari TTC and two phases of tuition blocks at Lugari KMTC.' },
+      { heading: 'Roads and electricity', text: 'The MP reported ongoing work along Turbo–Makutano–Sikhendu and Mwamba Stage–Punda–Majengo–Turbo. He also listed 31 Last Mile electricity schemes underway.' },
+    ] },
   { kind: 'news', slug: 'get-to-know-your-lugari-ward', title: 'Get to know your Lugari ward', category: 'Community', date: '2026-11-20',
     image: photo('mbagara-road', 'The road near Mbagara Bridge in Lugari'),
     summary: 'Lugari has six wards. Use the ward directory to find local development records and take part in community conversations.',

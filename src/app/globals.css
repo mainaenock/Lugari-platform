@@ -194,6 +194,30 @@ main:focus { outline: none; }
 .story-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem .8rem; color: var(--muted); font-size: .91rem; }
 .story-meta strong { color: var(--primary); }
 .lead-story { display: block; }
+.headline-track { display: grid; overflow: hidden; touch-action: pan-y pinch-zoom; }
+.headline-slide { grid-area: 1 / 1; min-width: 0; }
+.headline-slide .lead-story:focus-visible { outline-offset: -3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .headline-slide { transition: transform .45s ease; }
+}
+.headline-track .picture-lead img { object-position: center; }
+.story-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; aspect-ratio: 2.35; overflow: hidden; border-radius: 5px; margin-bottom: .95rem; }
+.story-pair > div { position: relative; min-width: 0; }
+.lead-story .story-pair .picture { position: absolute; inset: 0; height: 100%; width: 100%; border-radius: 0; margin: 0; }
+.story-pair span { position: absolute; bottom: .6rem; left: .6rem; background: #09251ee6; color: white; padding: .25rem .55rem; border-radius: 4px; font-size: .8rem; font-weight: 700; }
+[data-saver="on"] .story-pair, .story-pair:not(:has(img)) { display: none; }
+.headline-controls, .headline-dots { display: flex; align-items: center; }
+.headline-controls { gap: .35rem; margin-top: .6rem; }
+.headline-controls button { color: var(--primary); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: transparent; border: 1px solid var(--border); padding: 0; cursor: pointer; }
+.headline-controls button:hover { background: var(--hero); }
+.headline-dots { margin-inline: auto; }
+.headline-dots button { width: 29px; border: 0; }
+.headline-dots button::after { content: ''; width: 8px; height: 8px; border-radius: 8px; background: currentColor; opacity: .35; }
+.headline-dots button[aria-current]::after { opacity: 1; width: 23px; }
+@media (max-width: 750px) {
+  .story-pair, .headline-track .lead-story > .picture { aspect-ratio: 1.8; }
+  .story-pair span { font-size: .72rem; bottom: .4rem; left: .4rem; }
+}
 .lead-story .picture { aspect-ratio: 2.35; margin-bottom: .95rem; border-radius: 5px; }
 .picture-lead img { object-position: center 17%; }
 .lead-story h3 { margin: .32rem 0 .5rem; font: 400 clamp(1.8rem, 3.2vw, 2.55rem)/1.12 var(--display); letter-spacing: -.035em; }

@@ -1,6 +1,8 @@
 'use client';
 
 import Link from '@/components/link';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, Pause, Play } from 'lucide-react';
 import { ArrowRight, BriefcaseBusiness, ChevronRight, GraduationCap, MessageSquareWarning, School, Sprout, Store, Users } from 'lucide-react';
 import { SearchBar } from '@/components/layout';
 import { LocalDate, LocalImage, Translate, WardPicker } from '@/components/preferences';
@@ -22,8 +24,16 @@ const shortcuts = [
 ];
 
 function Story({ story, lead = false }: { story: Resource; lead?: boolean }) {
+  const comparison = lead && story.gallery?.[0] && (
+    story.slug === 'lugari-road-photos' ? ['Graded earth', 'Surfaced road'] :
+    story.slug === 'muyugi-primary-school' ? ['Earth walls', 'Classroom block'] : undefined
+  );
   return <Link className={lead ? 'lead-story' : 'story-row'} href={resourceUrl(story)}>
-    {story.image && <LocalImage media={story.image} mode={lead ? 'lead' : 'card'} />}
+    {comparison && story.image && story.gallery ? <div className="story-pair">
+      {[story.gallery[0], story.image].map((media, i) => <div key={media.src}>
+        <LocalImage media={media} mode="lead" /><span><Translate>{comparison[i]}</Translate></span>
+      </div>)}
+    </div> : story.image && <LocalImage media={story.image} mode={lead ? 'lead' : 'card'} />}
     <div>
       <p className="story-meta"><strong><Translate>{story.category}</Translate></strong>
         {story.date && <LocalDate value={story.date} />}
@@ -32,6 +42,70 @@ function Story({ story, lead = false }: { story: Resource; lead?: boolean }) {
       {lead && <p className="story-summary"><Translate>{story.summary}</Translate></p>}
     </div>
   </Link>;
+}
+
+function Headlines({ slides }: { slides: Resource[] }) {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState<boolean | null>(null);
+  const [reduced, setReduced] = useState(true);
+  const [hover, setHover] = useState(false);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const { saver } = useSimulation().preferences;
+  const stopped = paused ?? (reduced || saver);
+  const count = slides.length;
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setReduced(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
+  useEffect(() => {
+    if (stopped || hover || count < 2) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setIndex(i => (i + 1) % count);
+    }, 7500);
+    return () => clearInterval(timer);
+  }, [count, stopped, hover]);
+  function select(i: number) {
+    setPaused(true);
+    setIndex((i + count) % count);
+  }
+  return <section className="headlines" aria-label="Featured news and projects" aria-roledescription="carousel"
+    onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+    onFocus={event => { if (event.target.matches(':focus-visible')) setPaused(true); }}
+    onKeyDown={event => {
+      if (event.key === 'ArrowLeft') select(index - 1);
+      if (event.key === 'ArrowRight') select(index + 1);
+    }}>
+    <div className="headline-track" aria-live={stopped ? 'polite' : 'off'}
+      onTouchStart={event => {
+        const t = event.touches[0];
+        touch.current = event.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+      }}
+      onTouchEnd={event => {
+        const start = touch.current;
+        touch.current = null;
+        if (!start) return;
+        const end = event.changedTouches[0];
+        const dx = end.clientX - start.x;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(end.clientY - start.y)) select(index + (dx < 0 ? 1 : -1));
+      }}>
+      {slides.map((story, i) => <div key={story.slug} className="headline-slide" inert={i !== index}
+        aria-hidden={i !== index} style={{ transform: 'translateX(' + (i - index) * 100 + '%)' }}>
+        <Story story={story} lead />
+      </div>)}
+    </div>
+    {count > 1 && <div className="headline-controls">
+      <button type="button" aria-label={stopped ? 'Play slideshow' : 'Pause slideshow'} onClick={() => setPaused(!stopped)}>
+        {stopped ? <Play size={17}/> : <Pause size={17}/>}
+      </button>
+      <button type="button" aria-label="Previous story" onClick={() => select(index - 1)}><ChevronLeft size={20}/></button>
+      <div className="headline-dots">{slides.map((s, i) => <button key={s.slug} type="button" aria-label={'Show ' + s.title}
+        aria-current={i === index ? 'true' : undefined} onClick={() => select(i)} />)}</div>
+      <button type="button" aria-label="Next story" onClick={() => select(index + 1)}><ChevronRight size={20}/></button>
+    </div>}
+  </section>;
 }
 
 export default function Home() {
@@ -43,7 +117,9 @@ export default function Home() {
   const projects = catalog.list('projects').filter(item => item.trust !== 'Demo data');
   const nearby = (item: Resource) => Boolean(ward && item.ward === ward);
   const localFirst = (a: Resource, b: Resource) => Number(nearby(b)) - Number(nearby(a));
-  const [lead, ...more] = stories.sort(localFirst);
+  const featured = ['lugari-road-photos', 'lugari-classrooms-december', 'chevaywa-tvc', 'muyugi-primary-school'];
+  const slides = featured.flatMap(slug => [...stories, ...projects].filter(item => item.slug === slug)).sort(localFirst);
+  const more = stories.filter(item => !slides.includes(item)).sort(localFirst);
 
   return <>
     <h1 className="sr-only">{tenant.name}</h1>
@@ -68,7 +144,7 @@ export default function Home() {
             <h2><Translate>Latest news</Translate></h2>
             <Link className="text-link" href="/news/"><Translate>All news</Translate> <ArrowRight size={19} /></Link>
           </div>
-          {lead && <Story story={lead} lead />}
+          {slides.length > 0 && <Headlines key={ward} slides={slides} />}
           <div className="other-stories">{more.slice(0, 2).map(item => <Story key={item.slug} story={item} />)}</div>
         </section>
         <section className="task-column">
