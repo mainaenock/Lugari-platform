@@ -105,7 +105,7 @@ export function Header() {
         </Link>
       </div>
     </div></header>
-    <dialog className="dialog" ref={dialog} aria-labelledby="global-search-title" onClick={event => { if (event.target === dialog.current) close(); }}>
+    <dialog id="global-search" className="dialog" ref={dialog} aria-labelledby="global-search-title" onClick={event => { if (event.target === dialog.current) close(); }}>
       <div className="dialog-inner">
         <div className="split"><h2 id="global-search-title">{t('Search The Lugarian')}</h2><button className="icon-button" type="button" onClick={close} aria-label={t('Close')}><X /></button></div>
         <SearchBar compact onSearch={close} />

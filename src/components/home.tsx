@@ -2,7 +2,7 @@
 
 import Link from '@/components/link';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, Pause, Play } from 'lucide-react';
+import { ChevronLeft, Pause, Play, Search } from 'lucide-react';
 import { ArrowRight, BriefcaseBusiness, ChevronRight, GraduationCap, MessageSquareWarning, School, Sprout, Store, Users } from 'lucide-react';
 import { SearchBar } from '@/components/layout';
 import { LocalDate, LocalImage, Translate, WardPicker } from '@/components/preferences';
@@ -123,6 +123,15 @@ export default function Home() {
     <h1 className="sr-only">{tenant.name}</h1>
     <div className="finder"><div className="wrap">
       <SearchBar />
+      <button type="button" className="finder-search btn" aria-haspopup="dialog" aria-controls="global-search"
+        onClick={() => {
+          const dialog = document.querySelector<HTMLDialogElement>('#global-search');
+          dialog?.showModal();
+          dialog?.querySelector('input')?.focus();
+        }}>
+        <Search size={21} aria-hidden="true" />
+        <span className="sr-only"><Translate>Search</Translate></span>
+      </button>
       <WardPicker />
     </div></div>
     <div className="wrap front-page">

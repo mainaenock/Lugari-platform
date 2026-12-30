@@ -1,5 +1,33 @@
 import { expect, test } from '@playwright/test';
 
+test('phone finder fits one row and headlines wrap naturally', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  const finder = page.locator('.finder');
+  const search = finder.getByRole('button', { name: 'Search', exact: true });
+  const ward = finder.getByRole('combobox');
+  for (const width of [320, 360, 390, 430]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(search).toBeVisible();
+    const button = (await search.boundingBox())!;
+    const dropdown = (await ward.boundingBox())!;
+    expect(button.x + button.width).toBeLessThan(dropdown.x);
+    expect(Math.abs(button.y - dropdown.y)).toBeLessThan(3);
+    for (const [name, lines] of [['Muyugi', 1], ['Chevaywa', 2]] as const) {
+      const title = page.locator('.lead-story h3').filter({ hasText: name });
+      const actual = await title.evaluate(el => Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight)));
+      expect.soft(actual, name + ' at ' + width).toBe(lines);
+    }
+  }
+  await search.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('searchbox')).toBeFocused();
+  await dialog.getByRole('searchbox').fill('Mautuma');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/search\/\?q=Mautuma/);
+});
+
 test('mobile readers can compare roads and open the featured records', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
