@@ -1,4 +1,5 @@
 const swahili: Record<string, string> = {
+  'Before': 'Kabla', 'After': 'Baada',
   'Phone number': 'Nambari ya simu', 'Password': 'Nenosiri', 'Email (optional)': 'Barua pepe (si lazima)',
   'Use at least 8 characters.': 'Tumia angalau herufi 8.',
   'Already registered? Sign in': 'Umesajiliwa? Ingia',

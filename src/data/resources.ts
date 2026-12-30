@@ -35,7 +35,7 @@ export const stories: Resource[] = [
   { kind: 'news', slug: 'lugari-road-photos', title: 'Lugari roadworks in pictures', category: 'Roads', date: '2026-11-25',
     image: roadPhotos[1], gallery: [roadPhotos[0]], trust: 'Source reported',
     source: { name: 'Nabii Nabwera public page', url: 'https://www.facebook.com/HonNabiiNabwera/posts/pfbid028LwZhChxVkgQzAEuQWpkG8P1aDz2XdmGUuJxUjZAvHfpFf8QZxtoUWiFeKG4Hb2Hl' },
-    summary: 'Two views from the MP’s November photo update show freshly graded earth and a new road surface.',
+    summary: 'These photos compare stages of road surfacing. The MP did not confirm whether they show the same stretch.',
     details: [{ heading: 'Where were the photos taken?', text: 'Nabii Nabwera shared both views on 25 November. His caption does not name the road or confirm that these are the same stretch. The photos alone cannot establish which route is complete.' }] },
   { kind: 'news', slug: 'lugari-november-projects', title: 'Chekalini Market at 85% and Panpaper at 90%, MP reports', category: 'Markets', date: '2026-11-25',
     trust: 'Source reported', source: bulletin, gallery: [bulletinImage],

@@ -24,14 +24,12 @@ const shortcuts = [
 ];
 
 function Story({ story, lead = false }: { story: Resource; lead?: boolean }) {
-  const comparison = lead && story.gallery?.[0] && (
-    story.slug === 'lugari-road-photos' ? ['Graded earth', 'Surfaced road'] :
-    story.slug === 'muyugi-primary-school' ? ['Earth walls', 'Classroom block'] : undefined
-  );
+  const comparison = lead && story.gallery?.[0] &&
+    (story.slug === 'lugari-road-photos' || story.slug === 'muyugi-primary-school');
   return <Link className={lead ? 'lead-story' : 'story-row'} href={resourceUrl(story)}>
     {comparison && story.image && story.gallery ? <div className="story-pair">
       {[story.gallery[0], story.image].map((media, i) => <div key={media.src}>
-        <LocalImage media={media} mode="lead" /><span><Translate>{comparison[i]}</Translate></span>
+        <LocalImage media={media} mode="lead" /><span><Translate>{i === 0 ? 'Before' : 'After'}</Translate></span>
       </div>)}
     </div> : story.image && <LocalImage media={story.image} mode={lead ? 'lead' : 'card'} />}
     <div>

@@ -8,6 +8,8 @@ test('mobile readers can compare roads and open the featured records', async ({ 
   const link = hero.getByRole('link');
   await expect(link).toHaveAttribute('href', '/news/lugari-road-photos/');
   await expect(link.locator('img')).toHaveCount(2);
+  await expect(link.locator('.story-pair span')).toHaveText(['Before', 'After']);
+  await expect(hero.locator('.story-pair span')).toHaveText(['Before', 'After', 'Before', 'After']);
   await expect.poll(() => link.locator('img').evaluateAll(images =>
     images.every(image => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
   await expect(hero.getByRole('button', { name: 'Play slideshow' })).toBeVisible();
