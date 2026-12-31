@@ -30,7 +30,6 @@ export function Workspace({ area, section }: { area: Area; section: string }) {
   },[account,area]);
   if (account===undefined) return <p role="status">Checking account…</p>;
   if (!account) return failed ? <p>Connect to the internet to access your account.</p> : <SignIn/>;
-  if (!account.kind) return <div className="account-form flow"><Profile account={account}/><SignOut/></div>;
   if ((area==='admin' && !account.admin) || (area==='portal' && !account.staff))
     return <p className="notice">This workspace requires special access. <Link href="/account/">My account</Link></p>;
   if (area==='account') {

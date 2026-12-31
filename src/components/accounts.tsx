@@ -74,23 +74,21 @@ export function Credentials({registration=false,ward='',complete}:{registration?
     const values = fields(event);
     setBusy(true); setError('');
     try {
-      await send({...values,action:create?'register':'login'});
+      await send({...values,action:create?'register':'login',joinWard:create ? ward : ''});
       const {account} = await (await fetch('/api/community?view=account',{cache:'no-store'})).json();
       if (!account) throw new Error('Please enable cookies to sign in.');
-      setPreference('ward',account.ward);
+      if (account.ward) setPreference('ward',account.ward);
       window.dispatchEvent(new Event('account-change'));
-      if (complete && account.kind) complete();
+      if (complete) complete();
       else router.replace('/account/');
     } catch(err) { setError(message(err)); setBusy(false); }
   }
   return <form className="flow credentials" key={String(create)} onSubmit={submit} method="post">
     <label className="field">{t('Phone number')}<input required type="tel" name="phone" autoComplete="username" placeholder="0712 345 678" maxLength={24}/></label>
-    {create && <label className="field">{t('Ward')}<select name="ward" required defaultValue={ward}><option value="">{t('Choose ward')}</option><WardOptions/></select></label>}
+    {create && <label className="field">{t('Email (optional)')}<input type="email" name="email" autoComplete="email" maxLength={254}/></label>}
     <label className="field">{t('Password')}<input required name="password" type="password" minLength={8} maxLength={72} autoComplete={create?'new-password':'current-password'}/>
       {create && <span className="small muted">{t('Use at least 8 characters.')}</span>}</label>
     {create && <>
-      <label className="field">{t('Email (optional)')}<input type="email" name="email" autoComplete="email" maxLength={254}/></label>
-      <details><summary>{t('Already have a community code?')}</summary><label className="field">{t('Previous code (optional)')}<input type="password" autoComplete="off" name="legacy" /></label></details>
       <p className="small muted">{t('Your phone and email stay private. You can choose ward SMS updates later.')}</p>
     </>}
     {error && <p role="alert" className="error">{t(error)}</p>}
@@ -126,7 +124,7 @@ export function Profile({account:a, smsOnly=false}:{account:Account; smsOnly?:bo
       if (smsOnly) {
         await send({action:'profile',kind:a.kind!,ward:a.ward,email:a.email || '',sms:values.sms?1:0});
       } else {
-        await send({...values,action:'profile',kind:profileKind(!!business,!!employer),sms:a.kind ? a.sms : Number(!!values.sms)});
+        await send({...values,action:'profile',kind:profileKind(!!business,!!employer),sms:a.sms});
         setPreference('ward',values.ward);
       }
       window.dispatchEvent(new Event('account-change'));
@@ -141,7 +139,7 @@ export function Profile({account:a, smsOnly=false}:{account:Account; smsOnly?:bo
     <button className="btn">{t('Save changes')}</button>
   </form>;
   return <form className="panel flow" onSubmit={save}>
-    <h2>{t(a.kind?'Account details':'How will you use The Lugarian?')}</h2>
+    <h2>{t('Account details')}</h2>
     <fieldset className="flow-tight">
       <legend>{t('Account type')}</legend>
       <label className="check"><input type="checkbox" checked disabled/>{t('Resident')}</label>
@@ -151,15 +149,14 @@ export function Profile({account:a, smsOnly=false}:{account:Account; smsOnly?:bo
       </label>)}
     </fieldset>
     <p className="muted small">{t('Business owners can advertise services. Employers can post jobs. You can change this later.')}</p>
-    <details open={!!a.kind} className="flow-tight">
+    <details open className="flow-tight">
       <summary>{t('Profile and ward')}</summary>
       <label className="field">{t('Public name')}<input name="name" defaultValue={a.name} maxLength={50}/></label>
-      <label className="field">{t('Ward')}<select name="ward" defaultValue={a.ward} required><WardOptions/></select></label>
+      <label className="field">{t('Ward')}<select name="ward" defaultValue={a.ward}><option value="">{t('Choose ward')}</option><WardOptions/></select></label>
       <label className="field">{t('Email (optional)')}<input type="email" name="email" defaultValue={a.email || ''} maxLength={254}/></label>
     </details>
-    {!a.kind && smsChoice}
     {error && <p role="alert">{error}</p>}
-    <button className="btn">{t(a.kind?'Save changes':'Continue')}</button>
+    <button className="btn">{t('Save changes')}</button>
   </form>;
 }
 
@@ -196,7 +193,7 @@ export function AccountTools({account:a,overview=false}:{account:Account;overvie
         <SignOut/>
       </div>
       {!a.admin && <dl className="profile-facts">
-        <div><dt>{t('Ward')}</dt><dd>{wardName(a.ward)}</dd></div>
+        <div><dt>{t('Ward')}</dt><dd>{wardName(a.ward) || t('Not set')}</dd></div>
         <div><dt>{t('Account type')}</dt><dd>{(roles.length ? roles : [t('Resident')]).map(role=><span key={role}>{role}</span>)}</dd></div>
       </dl>}
       <div className="profile-actions">
@@ -246,7 +243,7 @@ export function AccountTools({account:a,overview=false}:{account:Account;overvie
         <label className="field">{t(business?'Your business':'Job title')}
           <input name="title" required maxLength={100} placeholder={t(business?'Enter your business name':'Enter the job title')}/>
         </label>
-        <label className="field">{t('Ward')}<select name="ward" defaultValue={a.ward}><WardOptions/></select></label>
+        <label className="field">{t('Ward')}<select name="ward" defaultValue={a.ward} required><option value="">{t('Choose ward')}</option><WardOptions/></select></label>
         <label className="field">{t(business?'Business details':'Job details')}
           <textarea name="body" maxLength={1200} required placeholder={t(business?'Describe what you offer and how customers can reach you.':'Describe the work and how to apply.')}/>
         </label>

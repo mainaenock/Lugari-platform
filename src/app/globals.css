@@ -472,6 +472,15 @@ main:focus { outline: none; }
 .news-article .lead { font-weight: 600; color: var(--foreground); }
 .news-article strong { display: block; color: var(--primary); }
 .publication-text { white-space: pre-line; overflow-wrap: anywhere; }
+.project-facts, .article-comments { border-top: 1px solid var(--border); padding-top: 1rem; }
+.project-facts summary { cursor: pointer; font-weight: 700; color: var(--primary); }
+.project-facts dd { overflow-wrap: anywhere; }
+.article-comments { max-width: 46rem; margin-inline: auto; }
+.article-comments h2 { display: flex; align-items: center; gap: .6rem; color: var(--primary); font-size: 1.65rem; }
+.article-comments article { padding-block: .8rem; border-top: 1px solid var(--border); }
+.article-comments article strong { color: var(--primary); overflow-wrap: anywhere; }
+.article-comments .split { flex-wrap: wrap; gap: .5rem; }
+.article-comments .field textarea { min-height: 5rem; caret-color: var(--primary); font-size: 1rem; }
 .news-article .picture-gallery { aspect-ratio: auto; background: transparent; }
 .news-article .picture-gallery img { height: auto; max-height: 75vh; }
 .news-article figcaption { margin-top: .4rem; line-height: 1.45; }

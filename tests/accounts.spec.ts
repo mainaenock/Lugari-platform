@@ -6,9 +6,16 @@ test('phone signup, role selection, return sign-in and public progress', async (
   await page.goto('/register/');
   await page.getByRole('button',{name:'Use essential only'}).click();
   await page.getByLabel('Phone number').fill('0711 000 004');
-  await page.locator('select[name=ward]').selectOption('mautuma');
+  await expect(page.locator('.credentials input')).toHaveCount(3);
+  await expect(page.locator('.credentials select')).toHaveCount(0);
+  await page.getByLabel('Email (optional)').fill('reader@example.org');
   await page.locator('[name=password]').fill('A testing password');
   await page.getByRole('button',{name:'Create account'}).click();
+  await expect(page.getByLabel('Business owner',{exact:true})).toHaveCount(0);
+  await page.getByRole('link',{name:'Edit profile'}).click();
+  await expect(page.getByLabel('Email (optional)')).toHaveValue('reader@example.org');
+  await expect(page.locator('select[name=ward]')).toHaveValue('');
+  await page.locator('select[name=ward]').selectOption('mautuma');
   await expect(page.getByLabel('Resident',{exact:true})).toBeChecked();
   await page.getByLabel('Business owner',{exact:true}).check();
   await page.getByLabel('Employer',{exact:true}).check();
@@ -17,7 +24,7 @@ test('phone signup, role selection, return sign-in and public progress', async (
     await choices.evaluate(el=>el.scrollIntoView({block:'center'}));
     await choices.screenshot({path:'.wrangler/profile-options.png'});
   }
-  await page.getByRole('button',{name:'Continue'}).click();
+  await page.getByRole('button',{name:'Save changes'}).click();
   await expect(page.locator('summary').filter({hasText:'Post a job'})).toBeVisible();
   await page.locator('summary').filter({hasText:'My business'}).click();
   const business=page.getByRole('form',{name:'My business'});
@@ -66,6 +73,7 @@ test('phone signup, role selection, return sign-in and public progress', async (
   await page.getByRole('button',{name:'Request verification'}).click();
   await expect(page.getByText(/Awaiting verification/)).toBeVisible();
   await expect(page.getByLabel('Work completed (%)')).toHaveCount(0);
+  await page.request.post('/api/community',{headers:{origin:new URL(page.url()).origin},data:{action:'join',ward:'mautuma'}});
   const message=await page.request.post('/api/community',{headers:{origin:new URL(page.url()).origin},data:{action:'publish',ward:'mautuma',body:'Market meeting on Friday'}});
   expect(message.ok()).toBeTruthy();
   const owner=await browser.newPage();

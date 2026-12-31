@@ -18,6 +18,8 @@ const wards = ['lumakanda', 'lugari', 'mautuma', 'chekalini', 'chevaywa', 'lwand
 const day = 86400000;
 
 export function initialize(sql: Query) {
+  sql('CREATE TABLE IF NOT EXISTS article_comments(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, slug TEXT NOT NULL, author INTEGER NOT NULL REFERENCES residents, body TEXT NOT NULL, created INTEGER NOT NULL)');
+  sql('CREATE INDEX IF NOT EXISTS article_thread ON article_comments(kind,slug,id)');
   sql('CREATE TABLE IF NOT EXISTS publications(kind TEXT, slug TEXT, revision INTEGER, content TEXT NOT NULL, PRIMARY KEY(kind,slug))');
   sql('CREATE TABLE IF NOT EXISTS residents(id INTEGER PRIMARY KEY, name TEXT NOT NULL, key TEXT UNIQUE NOT NULL, staff INTEGER NOT NULL DEFAULT 0)');
   sql('CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, resident INTEGER REFERENCES residents, expires INTEGER)');
@@ -192,7 +194,7 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
   const ward = clean(data.ward);
   const now = Date.now();
   const log=(resident:number,event:string)=>sql('INSERT INTO activity(resident,event,created) VALUES(?,?,?)',resident,event,now);
-  const [user] = sql<Profile>(`SELECT r.id,r.name,a.ward,coalesce(a.kind,CASE WHEN r.id=1 THEN 'owner' END) AS kind,a.sms,a.email,
+  const [user] = sql<Profile>(`SELECT r.id,r.name,a.ward,coalesce(a.kind,CASE WHEN r.id=1 THEN 'owner' ELSE 'resident' END) AS kind,a.sms,a.email,
     (r.id=1 OR a.team=1) AS staff, (r.id=1) AS admin
     FROM sessions s JOIN residents r ON r.id=s.resident LEFT JOIN accounts a ON a.resident=r.id
     WHERE s.token<>'' AND s.token=? AND s.expires>? AND (a.resident IS NOT NULL OR
@@ -216,9 +218,25 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
   if (ward && !wards.includes(ward)) return fail(400, 'Choose a ward.');
   const joined = (slug: string) => Boolean(user && sql('SELECT 1 FROM members WHERE resident=? AND ward=?', user.id, slug).length);
   const id = positive(data.id);
+  const kind = clean(data.kind);
+  const slug = clean(data.slug);
+  if (data.view === 'comments' || action === 'comment' || action === 'remove-comment') {
+    const builtIn = kind === 'projects' ? projects.some(item=>item.slug===slug) :
+      ['lugari-classrooms-december','lugari-road-photos','lugari-november-projects','get-to-know-your-lugari-ward',
+        'finding-lugari-bursary-information','football-tournament-launch-2022','ward-volleyball-archive'].includes(slug);
+    if (!['projects','news'].includes(kind) || (!builtIn && !sql('SELECT 1 FROM publications WHERE kind=? AND slug=?',kind,slug).length))
+      return fail(404,'Post not found.');
+  }
 
   if (!write) {
     const view = clean(data.view);
+    if (view === 'comments') {
+      const rows = sql(`SELECT c.id,c.body,c.created,r.name,(c.author=? OR ?=1) AS removable
+        FROM article_comments c JOIN residents r ON r.id=c.author
+        WHERE c.kind=? AND c.slug=? AND c.id<? ORDER BY c.id DESC LIMIT 16`,
+        user?.id ?? 0,user?.admin ?? 0,kind,slug,positive(data.before) || Number.MAX_SAFE_INTEGER);
+      return ok({comments:rows.slice(0,15),more:rows.length>15, signedIn:!!user});
+    }
     if (view === 'publications') {
       if (data.editor && !user?.admin) return fail(403,'Super admin access required.');
       const before = positive(data.before) || Number.MAX_SAFE_INTEGER;
@@ -329,7 +347,6 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
     }
     const phone = clean(data.phone);
     if (action === 'register') {
-      if (!ward) return fail(400, 'Choose a ward.');
       if (sql('SELECT 1 FROM accounts WHERE phone=?', phone).length) return fail(409, 'Unable to register this number. Try signing in.');
       const [legacy] = sql<{id:number}>('SELECT id FROM residents WHERE key=? AND staff=0 AND id NOT IN (SELECT resident FROM accounts)', command.legacy || '');
       if (command.legacy && !legacy) return fail(400, 'Check your previous community code.');
@@ -339,9 +356,10 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
         sql('UPDATE residents SET key=? WHERE id=?',token(),person.id);
       }
       else sql("UPDATE residents SET name='Resident ' || id WHERE id=?",person.id);
-      sql('INSERT INTO accounts(resident,phone,password_hash,ward,email) VALUES(?,?,?,?,?)',
+      sql("INSERT INTO accounts(resident,phone,password_hash,ward,email,kind) VALUES(?,?,?,?,?,'resident')",
         person.id, phone, command.credential, ward, clean(data.email) || null);
-      sql('INSERT OR IGNORE INTO members(resident,ward) VALUES(?,?)', person.id, ward);
+      const group = ward || clean(data.joinWard);
+      if (wards.includes(group)) sql('INSERT OR IGNORE INTO members(resident,ward) VALUES(?,?)', person.id, group);
     }
     const [person] = sql<{resident:number}>('SELECT resident FROM accounts WHERE phone=? AND password_hash=?', phone, command.credential);
     if (!person) return fail(401, 'Check your phone number and password.');
@@ -372,10 +390,22 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
     return ok({revision});
   }
   if (limited('activity:' + user.id, 60, 60000)) return fail(429, 'Please wait a minute and try again.');
+  if (action === 'comment') {
+    const body = clean(data.body);
+    if (!body || body.length > 1500) return fail(400,'Check the length of your message.');
+    if (limited('posts:' + user.id,8,60000)) return fail(429,'Please wait a minute and try again.');
+    sql('INSERT INTO article_comments(kind,slug,author,body,created) VALUES(?,?,?,?,?)',kind,slug,user.id,body,now);
+    return ok();
+  }
+  if (action === 'remove-comment') {
+    const removed = sql('DELETE FROM article_comments WHERE id=? AND kind=? AND slug=? AND (author=? OR ?=1) RETURNING id',id,kind,slug,user.id,user.admin);
+    return removed.length ? ok() : fail(403,'You cannot remove this comment.');
+  }
   if (action === 'profile') {
     if (user.admin) return fail(403,'Use a separate public account.');
     const kind = clean(data.kind);
-    if (!profileKinds.includes(kind) || !ward || ![0,1].includes(Number(data.sms)))
+    if (!ward && Number(data.sms)) return fail(400,'Choose a ward in Edit profile before enabling SMS.');
+    if (!profileKinds.includes(kind) || ![0,1].includes(Number(data.sms)))
       return fail(400, 'Choose your account type and ward.');
     const name = clean(data.name);
     if (name && (!/^[\p{L}\p{M} .’'0-9-]{2,50}$/u.test(name) || /official|lugari\s*\.?\s*ke|staff|admin|moderator|serikali|rasmi/i.test(name)))
@@ -549,7 +579,7 @@ export async function communityAPI(request: Request, dispatch: (command: Command
         typeof data.action !== 'string' || data.action !== clean(data.action)) return reject(400);
   } else if (request.method === 'GET') {
     data = { project:url.searchParams.get('project'), category:url.searchParams.get('category'), view: url.searchParams.get('view'), ward: url.searchParams.get('ward'),
-      slug:url.searchParams.get('slug'), editor:url.searchParams.has('editor'),
+      slug:url.searchParams.get('slug'), kind:url.searchParams.get('kind'), editor:url.searchParams.has('editor'),
       before: Number(url.searchParams.get('before')), id: Number(url.searchParams.get('id')) };
   } else return reject(405);
 

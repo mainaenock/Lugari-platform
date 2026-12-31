@@ -3,10 +3,11 @@
 import { useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { articleBlocks, usePublications } from '@/services/publications';
+import { ArticleComments } from './article-comments';
 import { Progress } from './accounts';
 import Link from '@/components/link';
 import { CalendarDays, MapPin } from 'lucide-react';
-import { formatDate, money } from '@/lib/format';
+import { money } from '@/lib/format';
 import { directories } from '@/lib/routes';
 import { baseUrl, tenant, wardName } from '@/lib/tenant';
 import type { Project, Resource } from '@/lib/types';
@@ -27,19 +28,49 @@ function ArticleBody({item}: {item:Resource}) {
     <p className="publication-text" key={index}>{block.heading && <strong><Translate>{block.heading}</Translate></strong>}<Translate>{block.text}</Translate></p>)}</>;
 }
 
-function NewsArticle({ item }: { item: Resource }) {
+function ProjectFacts({project}:{project:Project}) {
+  const place = project.location || wardName(project.ward);
+  return <>
+    <section className="flow-tight">
+      <h2><Translate>Project progress</Translate></h2>
+      <Progress slug={project.slug} original={project.progress} updated={project.progressUpdated}/>
+    </section>
+    <details className="project-facts flow">
+      <summary><Translate>Project details and funding</Translate></summary>
+      <dl className="grid two small">
+        <div><dt className="muted">Reference</dt><dd>{project.slug}</dd></div>
+        <div><dt className="muted">Implementing institution</dt><dd>{project.organization || 'Unavailable'}</dd></div>
+        <div><dt className="muted">Funding source</dt><dd>{project.funding || 'Unavailable'}</dd></div>
+        <div><dt className="muted">{project.estimatedCost !== undefined ? 'Published allocation' : 'Approved budget'}</dt><dd>{project.price === undefined ? 'Unavailable' : money(project.price)}</dd></div>
+        {project.estimatedCost !== undefined && <div><dt className="muted">Published estimated cost</dt><dd>{money(project.estimatedCost)}</dd></div>}
+        <div><dt className="muted">Recorded spending</dt><dd>{project.spent === undefined ? 'Unavailable' : money(project.spent)}</dd></div>
+        <div><dt className="muted">Financial year</dt><dd>{project.financialYear ?? 'Unavailable'}</dd></div>
+      </dl>
+      {place && <a className="text-link" href={'https://www.openstreetmap.org/search?query=' + encodeURIComponent(place + ', ' + tenant.county + ', Kenya')}>Find on OpenStreetMap</a>}
+      <p><Link className="text-link" href={'/corrections/?subject=' + encodeURIComponent(project.title)}>Report incorrect information</Link></p>
+      <details><summary>Submit a project observation</summary>
+        <IntakeForm bucket="project observation" subject={project.title} label="Submit a project observation" includeWard={false} />
+      </details>
+    </details>
+  </>;
+}
+
+function PublicationArticle({ item }: { item: Resource }) {
   const path = resourceUrl(item);
   const details = item.details ?? [];
   return <article className="news-article">
-    <BackLink parent={{ label: directories.news.title, href: '/news/' }} />
+    <BackLink parent={{ label: directories[item.kind].title, href: '/' + item.kind + '/' }} />
     <h1><Translate>{item.title}</Translate></h1>
     <div className="rsrc-meta">
       <SourceLabel source={item.source} date={item.date} />
       <Translate>{item.trust}</Translate>
+      {item.status && <span><Translate>{item.status}</Translate></span>}
+      {(item.location || item.ward) && <span><MapPin size={14}/>{item.location || wardName(item.ward)}</span>}
       <ReadAloud paragraphs={[item.title, item.summary, ...details.flatMap(detail => [detail.heading, detail.text].filter(Boolean))]} />
     </div>
     <p className="lead"><Translate>{item.summary}</Translate></p>
     <ArticleBody item={item} />
+    {item.kind === 'projects' && <ProjectFacts project={item as Project}/>}
     {item.slug === 'get-to-know-your-lugari-ward' && <Link className="text-link" href="/wards/"><Translate>Select your ward</Translate></Link>}
     {item.slug === 'finding-lugari-bursary-information' && <Link className="text-link" href="/education/"><Translate>Bursary forms</Translate></Link>}
     <ArticleActions href={path} shareUrl={new URL(path, baseUrl).href} title={item.title} />
@@ -67,9 +98,7 @@ function Detail({item,catalog}: {item:Resource;catalog:Catalog}) {
   const path = resourceUrl(item);
   const ward = wardName(item.ward);
   const place = item.location || ward;
-  const project = item.kind === 'projects' ? item as Project : undefined;
-  const cover = project && !item.blocks ? item.image : undefined;
-  const photos = [cover ? undefined : item.image, ...(item.gallery || [])].filter(media => media !== undefined);
+  const photos = [item.image, ...(item.gallery || [])].filter(media => media !== undefined);
   const compact = item.kind === 'news' || item.kind === 'projects';
   const candidates = catalog.list(item.kind, compact ? undefined : item.ward).filter(record => record.slug !== item.slug);
   if (compact) {
@@ -79,42 +108,25 @@ function Detail({item,catalog}: {item:Resource;catalog:Catalog}) {
   const related = candidates.slice(0, compact ? 6 : 3);
   const news = item.kind === 'news';
   return <>
-    {!news &&
+    {!compact &&
     <PageHeading title={item.title} intro={item.summary} parent={{ label: directories[item.kind].title, href: '/' + item.kind + '/' }}>
       {item.kind === 'alerts' && <>
         {item.date && <LocalDate value={item.date} />}
         <ReadAloud paragraphs={[item.title, item.summary, ...(item.details ?? []).flatMap(detail => [detail.heading, detail.text])]} />
       </>}
       <TrustBadge trust={item.trust} />
-      {item.status && <span className="status" data-tone="warm">{project && 'Source status · '}<Translate>{item.status}</Translate></span>}
+      {item.status && <span className="status" data-tone="warm"><Translate>{item.status}</Translate></span>}
       {place && <span className="rsrc-meta"><MapPin size={15} />{place}</span>}
     </PageHeading>}
     <div className="wrap section flow">
-      {news ? <NewsArticle item={item} /> : <div className="content-grid">
+      {compact ? <PublicationArticle item={item} /> : <div className="content-grid">
         <div className="flow">
-          {project && item.blocks && <div className="news-article"><ArticleBody item={item} /></div>}
-          {cover && <figure className="detail-cover flow-tight">
-            <LocalImage media={cover} mode="gallery" />
-            <figcaption className="small muted">{cover.alt}. {cover.caption}</figcaption>
-          </figure>}
-          {project && <section className="panel flow"><h2><Translate>Project progress</Translate></h2>
-            <Progress key={project.slug} slug={project.slug} original={project.progress} updated={project.progressUpdated}/>
-            <dl className="grid two small">
-              <div><dt className="muted">Reference</dt><dd>{project.slug}</dd></div>
-              <div><dt className="muted">Implementing institution</dt><dd>{project.organization || 'Unavailable'}</dd></div>
-              <div><dt className="muted">Funding source</dt><dd>{project.funding || 'Unavailable'}</dd></div>
-              <div><dt className="muted">{project.estimatedCost !== undefined ? 'Published allocation' : 'Approved budget'}</dt><dd>{project.price === undefined ? 'Unavailable' : money(project.price)}</dd></div>
-              {project.estimatedCost !== undefined && <div><dt className="muted">Published estimated cost</dt><dd>{money(project.estimatedCost)}</dd></div>}
-              <div><dt className="muted">Recorded spending</dt><dd>{project.spent === undefined ? 'Unavailable' : money(project.spent)}</dd></div>
-              <div><dt className="muted">Financial year</dt><dd>{project.financialYear ?? 'Unavailable'}</dd></div>
-            </dl>
-          </section>}
-          {!item.blocks && (project || item.details?.length) && <section className="panel flow"><h2><Translate>{project ? 'Timeline and updates' : 'Details'}</Translate></h2>
+          {!!item.details?.length && <section className="panel flow"><h2><Translate>Details</Translate></h2>
             <ol className="timeline">
-              {(item.details || [{ heading: formatDate(item.date), text: item.summary }]).map(detail => <li key={detail.heading}><h3><Translate>{detail.heading}</Translate></h3><p><Translate>{detail.text}</Translate></p></li>)}
+              {item.details.map(detail => <li key={detail.heading}><h3><Translate>{detail.heading}</Translate></h3><p><Translate>{detail.text}</Translate></p></li>)}
             </ol>
           </section>}
-          {!item.blocks && photos.length > 0 && <section className="panel flow"><h2><Translate>{project ? 'Project photos' : 'Photos'}</Translate></h2>
+          {photos.length > 0 && <section className="panel flow"><h2><Translate>Photos</Translate></h2>
             <div className={'grid ' + (photos.length === 1 ? 'single' : 'two')}>{photos.map(media => <figure className="flow-tight" key={media.src}>
               <LocalImage mode="gallery" media={media} /><figcaption className="small muted">{media.alt}. {media.caption}</figcaption></figure>)}</div>
           </section>}
@@ -137,23 +149,19 @@ function Detail({item,catalog}: {item:Resource;catalog:Catalog}) {
             <DetailActions href={path} shareUrl={new URL(path, baseUrl).href} title={item.title} kind={item.kind} />
           </section>
           {place && <MapPanel query={place + ', ' + tenant.county} />}
-          {project && <div className="panel flow-tight"><h3>Documents and corrections</h3>
-            {item.source.url && <p><a className="text-link" href={item.source.url}>Read the source update</a></p>}
-            <p className="small muted">No correction is listed for this record.</p>
-            <Link className="text-link" href={'/corrections/?subject=' + encodeURIComponent(item.title)}>Report incorrect information</Link></div>}
           {item.kind === 'businesses' && <IntakeForm bucket="business claim" subject={item.title} label="Claim this business" includeWard={false} />}
           {item.kind === 'marketplace' && <IntakeForm bucket="listing report" subject={item.title} label="Report listing" includeWard={false} />}
         </aside>
       </div>}
-      {project && <IntakeForm bucket="project observation" subject={item.title} label="Submit a project observation" includeWard={false} />}
+      {compact && <ArticleComments key={item.kind + item.slug} kind={item.kind} slug={item.slug}/>}
       {related.length > 0 && (compact ?
         <section className="recommendations" aria-labelledby="related-heading">
-          <h2 id="related-heading"><Translate>{project ? 'More projects' : 'More news'}</Translate></h2>
+          <h2 id="related-heading"><Translate>{news ? 'More news' : 'More projects'}</Translate></h2>
           <div className="recommendation-row">
             {related.map(record => <Link key={record.slug} className="recommendation" href={resourceUrl(record)}>
               {record.image && <LocalImage media={record.image} />}
               <h3><Translate>{record.title}</Translate></h3>
-              <small>{project && record.status ? <Translate>{record.status}</Translate> :
+              <small>{!news && record.status ? <Translate>{record.status}</Translate> :
                 record.date ? <LocalDate value={record.date} /> : <Translate>{record.category}</Translate>}</small>
             </Link>)}
           </div>

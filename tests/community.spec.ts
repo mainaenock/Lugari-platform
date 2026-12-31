@@ -2,17 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function register(page: Page, name: string) {
   const dialog = page.getByRole('dialog');
-  const path=page.url();
   await dialog.getByLabel('Phone number').fill(name==='Test Reader'?'0711000003':'0711000002');
-  await dialog.locator('select[name=ward]').selectOption('mautuma');
+  await expect(dialog.locator('select')).toHaveCount(0);
   await dialog.locator('input[name=password]').fill('test-only-password');
   await dialog.getByRole('button',{name:'Create account'}).click();
-  await expect(page.getByLabel('Resident',{exact:true})).toBeChecked();
-  await page.getByText('Profile and ward').click();
-  await page.getByLabel('Public name').fill(name);
-  await page.getByRole('button',{name:'Continue'}).click();
-  await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
-  await page.goto(path);
+  await expect(dialog).toBeHidden();
   if(name==='Test Reader')await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible();
   else await expect(page.getByRole('button',{name:'Send message'})).toBeVisible();
 }

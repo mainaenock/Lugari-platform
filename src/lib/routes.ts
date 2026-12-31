@@ -50,5 +50,5 @@ export const publicPages: Record<string, [string, string]> = {
   accessibility: ['Accessibility', 'Learn about the platform’s accessibility features and share any barriers you encounter.'],
   offline: ['You’re offline', 'Reconnect and try again. Your local preferences and demo activity remain in this browser.'],
   'sign-in': ['Sign in', 'Use your phone number and password.'],
-  register: ['Create account', 'Enter your phone number and choose your ward.'],
+  register: ['Create account', 'Enter your phone number and choose a password.'],
 };

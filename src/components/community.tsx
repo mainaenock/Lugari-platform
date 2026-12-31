@@ -47,7 +47,7 @@ function Board({ screen, ward }: { screen: Screen; ward: string }) {
   const announce = screen === 'announcements';
 
   const title = 'Announcements';
-  const join = (slug = '', login = false) => setAccount({ ward: slug || ward || preferred, login });
+  const join = (slug = '', login = false) => setAccount({ ward: slug || ward, login });
   const ordered = [...tenant.wards].sort((a, b) => Number(b.slug === preferred) - Number(a.slug === preferred));
 
   const change: Change = async fields => {
@@ -181,7 +181,7 @@ function Chat({ward,list}:{ward:string;list:boolean}){
   const offline=!!failure;
   const joined=(slug:string)=>me?.groups.includes(slug);
   const count=(slug:string)=>page?.groups.find(item=>item.ward===slug)?.total??0;
-  const join=(slug='',login=false)=>setAccount({ward:slug||ward||preferred,login});
+  const join=(slug='',login=false)=>setAccount({ward:slug||ward,login});
   const change:Change=async fields=>{
     if(busy)return false;
     setBusy(true);setError('');
