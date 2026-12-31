@@ -34,7 +34,7 @@ export function Workspace({ area, section }: { area: Area; section: string }) {
     return <p className="notice">This workspace requires special access. <Link href="/account/">My account</Link></p>;
   if (area==='account') {
     if (!section) return <div className="profile-overview"><AccountTools account={account} overview/></div>;
-    if (section==='settings') return account.admin ? <Link href="/admin/dashboard/">Administration</Link> : <Profile account={account}/>;
+    if (section==='settings') return account.admin ? <Link href="/superadmin/">Administration</Link> : <Profile account={account}/>;
     return <div className="flow">
       {!account.admin && section==='subscriptions' && <Profile account={account} smsOnly/>}
       <ResidentView section={section}/>
@@ -59,7 +59,7 @@ export function Workspace({ area, section }: { area: Area; section: string }) {
       section === 'media' ? <RecordDesk section="media" /> : <AdminView section={section} />}</div>
   </div>;
 }
-function InstitutionView({ section }: { section: string }) {
+export function InstitutionView({ section }: { section: string }) {
   const state = useSimulation();
   const events = catalog.list('events');
   const unresolved = state.cases.filter(report => !['Closed', 'Resolved'].includes(report.status));

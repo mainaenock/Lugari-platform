@@ -874,3 +874,22 @@ caption { text-align: left; color: var(--muted); padding-bottom: .65rem; }
 .owner #review-access { scroll-margin-top:9rem; }
 @media(max-width: 960px){.owner-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }}
 @media(max-width: 480px){.owner-filters { grid-template-columns:1fr; }}
+
+/* Business directory and owner review */
+.business { min-width: 0; overflow-wrap: anywhere; }
+.business > a.flow-tight { display: grid; }
+.business .picture { border-radius: 14px; overflow: hidden; }
+.business .picture-lead { aspect-ratio: 16/9; max-height: 26rem; }
+.business .picture img { object-position: center; }
+.business-body { white-space: pre-wrap; }
+.business-preview { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.business-photos { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,140px),1fr)); }
+.business-photos:empty { display: none; }
+.business-photos .picture { aspect-ratio: 4/3; margin: 0; }
+.business-map { height: clamp(230px,40vh,370px); border-radius: 14px; z-index: 0; isolation: isolate; color: #173f36; }
+.business-map .leaflet-tile { max-width: none; }
+.business-map .leaflet-control a { color: #174b3d; }
+.business input[type=file] { min-width: 0; max-width: 100%; }
+form.business h3 { padding-top: 1rem; border-top: 1px solid var(--border); }
+form.business p { font-size: .88rem; color: var(--muted); }
+.owner .business { max-width: 760px; }

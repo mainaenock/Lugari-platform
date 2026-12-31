@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import Link from './link';
-import { UserRound, Pencil, LogOut, ChevronDown, Bookmark, ClipboardList, ChevronRight, ShieldCheck, Bell, Store, BriefcaseBusiness } from 'lucide-react';
+import { UserRound, Pencil, LogOut, ChevronDown, Bookmark, ClipboardList, ChevronRight, ShieldCheck, Bell, BriefcaseBusiness } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { send, useText, type Fields } from '@/services/community';
 import { setPreference } from '@/services/local';
@@ -14,10 +14,11 @@ import type { Project } from '@/lib/types';
 import { ManagerFacts } from './project-fact-editor';
 import { Registration } from './registration';
 
-type Ad = {id:number; title:string; body:string; ward:string; category:string; status:string; resident:number};
+import { BusinessEditor, BusinessDirectory, type Ad } from './businesses';
 type Account = {
+  reviewRequired:{jobs:boolean;businesses:boolean};
   id:number; name:string; kind:string | null; ward:string; email:string | null; sms:number;
-  admin:number; staff:number; assigned:string[]; ads:Ad[];
+  phone:string; admin:number; staff:number; assigned:string[]; ads:Ad[];
   pending:Ad[]; request?:{role:string; project:string}; decision?:{event:string};
   totals:{ward:string;total:number;opted:number}[];
 };
@@ -170,10 +171,10 @@ export function AccountTools({account:a,overview=false}:{account:Account;overvie
   async function run(data:Fields,form?:HTMLFormElement) {
     setBusy(true); setStatus('');
     try {
-      await send(data);
+      const result=await send(data) as {status?:string};
       form?.reset();
       window.dispatchEvent(new Event('account-change'));
-      setStatus(data.action==='progress'?'Progress published.':data.action==='advertise'?'Submitted for review.':'Changes saved.');
+      setStatus(data.action==='progress'?'Progress published.':data.action==='advertise'?(result.status==='Approved'?'Job published.':'Submitted for review.'):'Changes saved.');
     } catch(err){setStatus(message(err));}
     finally {setBusy(false);}
   }
@@ -197,8 +198,8 @@ export function AccountTools({account:a,overview=false}:{account:Account;overvie
       </dl>}
       <div className="profile-actions">
         {!a.admin && <Link href="/account/settings/"><Pencil size={16}/>{t('Edit profile')}</Link>}
-        {!!a.staff && <Link href="/portal/dashboard/">Team workspace</Link>}
-        {!!a.admin && <Link href="/admin/dashboard/">Administration</Link>}
+        {!!a.staff && !a.admin && <Link href="/portal/dashboard/">Team workspace</Link>}
+        {!!a.admin && <Link href="/superadmin/">Administration</Link>}
       </div>
     </section>
     <nav className="profile-links" aria-label={t('Your account')}>
@@ -225,33 +226,27 @@ export function AccountTools({account:a,overview=false}:{account:Account;overvie
       <div className="button-row"><button className="btn" disabled={busy}>Publish progress</button>{projects.filter(p=>p.slug===slug).map(p=><Link key={slug} className="text-link" href={resourceUrl(p)}>View public page</Link>)}</div>
       </form>
     </section>)}
-    {!!a.staff && <>
+    {!!a.staff && !a.admin && <>
       <section className="panel flow"><h2>Ward contacts</h2><p className="small muted">Registration and SMS preferences only. Numbers have not been verified. Messaging is not active.</p>
         {tenant.wards.map(w=>{const row=a.totals.find(r=>r.ward===w.slug);return <p key={w.slug}>{w.name} · {row?.total||0} accounts · {row?.opted||0} opted in</p>;})}
       </section>
       <section className="panel flow"><h2>Advertising review</h2>{!a.pending.length && <p>No listings awaiting review.</p>}
         {a.pending.map(ad=><article className="flow-tight" key={ad.id}><h3>{ad.title}</h3><p>{ad.category} · {wardName(ad.ward)} · #{ad.resident}</p><p>{ad.body}</p>
-          <div className="button-row">{['Approve','Reject'].map(label=><button className="quiet-button" disabled={busy} key={label} onClick={()=>run({action:'review',id:ad.id,approve:Number(label==='Approve')})}>{label}</button>)}</div>
+          <div className="button-row">{['Approve','Reject'].map(label=><button className="quiet-button" disabled={busy} key={label} onClick={()=>run({action:'review',id:ad.id,revision:ad.revision,approve:Number(label==='Approve')})}>{label}</button>)}</div>
         </article>)}
       </section>
     </>}
     {!a.admin && categories.map(category=>{
-      const business=category==='businesses';
-      const heading=t(business?'My business':'Post a job');
-      const Icon=business?Store:BriefcaseBusiness;
+      if(category==='businesses')return <BusinessEditor review={a.reviewRequired.businesses} key={category} phone={a.phone} ward={a.ward} ads={a.ads.filter(ad=>ad.category===category && ad.status!=='Removed')}/>;
+      const heading=t('Post a job');
+      const Icon=BriefcaseBusiness;
       return <details className="profile-fold" key={category}>
         <summary><Icon size={19}/>{heading}<ChevronDown size={18}/></summary>
         <form className="flow" aria-label={heading} onSubmit={e=>submit(e,'advertise')}>
         <input type="hidden" name="category" value={category}/>
-        <label className="field">{t(business?'Your business':'Job title')}
-          <input name="title" required maxLength={100} placeholder={t(business?'Enter your business name':'Enter the job title')}/>
-        </label>
-        <label className="field">{t('Ward')}<select name="ward" defaultValue={a.ward} required><option value="">{t('Choose ward')}</option><WardOptions/></select></label>
-        <label className="field">{t(business?'Business details':'Job details')}
-          <textarea name="body" maxLength={1200} required placeholder={t(business?'Describe what you offer and how customers can reach you.':'Describe the work and how to apply.')}/>
-        </label>
-        <p>{t('Once approved, this will appear in')} <Link className="text-link" href={'/'+category+'/'}>{t(business?'Businesses':'Jobs')}</Link>. {t('Only include contact details you want to publish.')}</p>
-        <button disabled={busy} className="btn">{t('Submit for review')}</button>
+        <JobFields ward={a.ward}/>
+        <p>{t(a.reviewRequired.jobs?'Once approved, this will appear in':'This will appear immediately in')} <Link className="text-link" href={'/'+category+'/'}>{t('Jobs')}</Link>. {t('Only include contact details you want to publish.')}</p>
+        <button disabled={busy} className="btn">{t(a.reviewRequired.jobs?'Submit for review':'Publish job')}</button>
         </form>
       </details>;
     })}
@@ -269,8 +264,61 @@ export function AccountTools({account:a,overview=false}:{account:Account;overvie
         </details>
       </>}
     </section>}
-    {a.ads.map(ad=><div className="panel split" key={ad.id}><span>{ad.title}</span><span className="status">{ad.status}</span></div>)}
+    {a.ads.map(ad=>ad.status==='Removed'?<div key={ad.id} className="panel split"><span>{ad.title}</span><span className="status">Removed by admin</span></div>:ad.category==='jobs'?<MyJob review={a.reviewRequired.jobs} key={ad.id+":"+ad.revision+":"+ad.status} job={ad} editable={categories.includes("jobs")}/>:<div className="panel split" key={ad.id}><span>{ad.title}</span><span className="status">{ad.status}</span>
+      {ad.category==='businesses' && categories.includes('businesses') && <button className="text-link" onClick={()=>window.dispatchEvent(new CustomEvent('edit-business',{detail:ad.id}))}><Pencil size={15}/> Edit business</button>}</div>)}
   </>;
+}
+
+function JobFields({job,ward}:{job?:Ad;ward:string}){
+  const t=useText();
+  return <>
+        <label className="field">{t('Job title')}
+          <input name="title" defaultValue={job?.title} required maxLength={100} placeholder={t('Enter the job title')}/>
+        </label>
+        <label className="field">{t('Ward')}<select name="ward" defaultValue={job?.ward||ward} required><option value="">{t('Choose ward')}</option><WardOptions/></select></label>
+        <label className="field">{t('Job details')}
+          <textarea name="body" defaultValue={job?.body} maxLength={1200} required placeholder={t('Describe the work and how to apply.')}/>
+        </label>
+  </>;
+}
+
+function MyJob({job,editable,review}:{job:Ad;editable:boolean;review:boolean}){
+  const filled=job.status==='Filled';
+  const [mode,setMode]=useState<'edit'|'fill'>();
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  async function save(values?:Fields){
+    setBusy(true);
+    setError('');
+    try{
+      await send({...values,action:values?'advertise':'fill-job',category:'jobs',id:job.id,revision:job.revision,reopen:Number(filled)});
+      window.dispatchEvent(new Event('account-change'));
+      setMode(undefined);
+    }catch(err){setError(message(err));}
+    finally{setBusy(false);}
+  }
+  return <section className="panel flow-tight">
+    <div className="split"><strong>{job.title}</strong><span className="status">{job.status}</span></div>
+    <small>{wardName(job.ward)} · Job post</small>
+    {job.published && job.status!=='Approved' && <p>The last approved version is still listed.</p>}
+    {filled && editable && !mode && <button className="quiet-button" onClick={()=>setMode('edit')}>Reopen job</button>}
+    {!filled && !mode && <div className="button-row">
+      {editable && <button className="text-link" onClick={()=>setMode('edit')}><Pencil size={15}/> Edit job</button>}
+      <button className="quiet-button" onClick={()=>setMode('fill')}>Mark as filled</button>
+    </div>}
+    {mode==='edit' && <form className="flow" aria-label={filled?'Reopen job':'Edit job'} onSubmit={event=>{event.preventDefault();void save(fields(event));}}>
+      {filled && <p>Check the details and update any deadlines. {review?'The job will appear again after approval.':'The job will appear immediately.'}</p>}
+      <JobFields job={job} ward={job.ward}/>
+      {review && job.published && <p>Your current listing stays public until the changes are approved.</p>}
+      <button className="btn" disabled={busy}>{review?(filled?'Reopen and submit for review':'Submit changes for review'):(filled?'Reopen and publish':'Publish changes')}</button>
+    </form>}
+    {mode==='fill' && <>
+      <p>This will remove the job from public listings and cancel any pending review. You can reopen it later.</p>
+      <button className="btn" disabled={busy} onClick={()=>save()}>Confirm filled</button>
+    </>}
+    {mode && <button className="quiet-button" disabled={busy} onClick={()=>{setMode(undefined);setError('');}}>Cancel</button>}
+    {error && <p role="alert">{error}</p>}
+  </section>;
 }
 
 type Update = {id:number; percent:number; note:string; created:number; name:string};
@@ -302,6 +350,11 @@ export function Progress({slug,original,updated=0}:{slug:string;original?:number
 }
 
 export function Listings({category}:{category:string}) {
+  if(category==='businesses')return <Suspense fallback={<p>Loading businesses…</p>}><BusinessDirectory/></Suspense>;
+  return <JobListings category={category}/>;
+}
+
+function JobListings({category}:{category:string}) {
   const [ads,setAds]=useState<Ad[]>();
   const [failed,setFailed]=useState(false);
   useEffect(()=>{

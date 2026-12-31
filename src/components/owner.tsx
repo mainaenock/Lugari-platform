@@ -3,10 +3,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import dynamic from 'next/dynamic';
 import './owner.css';
+const OwnerTools=dynamic(()=>import('./owner-tools'));
 const OwnerChat=dynamic(()=>import('./owner-chat'),{loading:()=> <p role="status">Loading chat…</p>});
 import Link from './link';
 import { usePublications } from '@/services/publications';
-import { Newspaper } from 'lucide-react';
+import { BriefcaseBusiness, Settings, Newspaper } from 'lucide-react';
 const Publisher = dynamic(() => import('./publisher'));
 import { tenant, wardName } from '@/lib/tenant';
 import { send } from '@/services/community';
@@ -20,7 +21,7 @@ type Person = {
 
 
 type Month={month:string; registrations:number; logins:number};
-type Directory = {ownerEmail:string;trend?:Month[];types?:{kind:string;amount:number}[];queues:{ads:number;reports:number};results:Person[]; total:number; counts:{total:number;pending:number;special:number;sms:number}};
+type Directory = {ownerEmail:string;trend?:Month[];types?:{kind:string;amount:number}[];queues:{ads:number;jobs:number;reports:number};results:Person[]; total:number; counts:{total:number;pending:number;special:number;sms:number}};
 const labels:Record<string,string>={resident:'Resident',business:'Resident · Business owner',employer:'Resident · Employer',business_employer:'Resident · Business owner · Employer',incomplete:'Profile incomplete'};
 const segments:Record<string,string>={resident:'Resident only',business:'Business owner only',employer:'Employer only',business_employer:'Business owner & employer',incomplete:'Profile incomplete'};
 const typeFilters={resident:'All residents',business:'Business owners',employer:'Employers',resident_only:segments.resident,business_only:segments.business,employer_only:segments.employer,business_employer:segments.business_employer,incomplete:segments.incomplete};
@@ -124,9 +125,12 @@ function Dashboard({exit}:{exit:()=>void}) {
     {name:'Overview',icon:LayoutGrid,description:'Monitor accounts, access requests and community activity.'},
     {name:'News',icon:Newspaper,description:'Write stories, arrange photos and publish to the news page.'},
     {name:'Projects',icon:FolderKanban,description:'Publish new projects or update existing records.'},
+    {name:'Advertisements',icon:Megaphone,description:'Manage business listings and verify phone numbers.'},
+    {name:'Jobs',icon:BriefcaseBusiness,description:'Manage posted jobs and review new vacancies.'},
     {name:'People',icon:Users,description:'Find residents, manage roles and assign projects.'},
     {name:'Requests',icon:ClipboardCheck,description:'Verify MP and project access before approving a request.'},
     {name:'Chat',icon:MessageSquare,description:'Review public conversations and compare activity across wards and groups.'},
+    {name:'More tools',icon:Settings,description:'Manage ward contacts, case work, campaigns and site records.'},
     {name:'Activity',icon:History,description:'Review account activity and access decisions.'}
   ];
   return <div className="owner">
@@ -134,8 +138,7 @@ function Dashboard({exit}:{exit:()=>void}) {
       <div className="oa-brand"><span/><div className="brand-name"><b>The</b> Lugarian<small>Admin workspace</small></div></div>
       <nav aria-label="Workspace">
         <h3>Workspace</h3>
-        {pages.map(({name,icon:Icon})=><button key={name} aria-current={tab===name?'page':undefined} onClick={()=>navigate(name)}><Icon/>{name}</button>)}
-        <Link href="/admin/ads/"><Megaphone/>Advertisements <b>{directory?.queues.ads}</b></Link>
+        {pages.map(({name,icon:Icon})=><button key={name} aria-current={tab===name?'page':undefined} onClick={()=>navigate(name)}><Icon/>{name}{name==='Advertisements' && <b>{directory?.queues.ads}</b>}{name==='Jobs' && <b>{directory?.queues.jobs}</b>}</button>)}
         <button aria-current={tab==='Reports'?'page':undefined} onClick={()=>navigate('Reports')}><Flag/>Reports <b>{directory?.queues.reports}</b></button>
         <h3>Your website</h3>
         <Link href="/"><ExternalLink/>View website</Link>
@@ -159,7 +162,8 @@ function Dashboard({exit}:{exit:()=>void}) {
           {overview && <button className="btn" onClick={()=>navigate('Requests')}><ClipboardCheck size={17}/>Review requests</button>}
         </div>
         {error && <p role="alert" className="error">{error}</p>}
-        {tab==='News'||tab==='Projects'?<Publisher key={tab} kind={tab==='News'?'news':'projects'}/>:
+        {['Advertisements','Jobs','More tools'].includes(tab)?<OwnerTools key={tab} tab={tab} updated={()=>refresh(n=>n+1)}/>:
+        tab==='News'||tab==='Projects'?<Publisher key={tab} kind={tab==='News'?'news':'projects'}/>:
         tab==='Chat'||tab==='Reports'?<OwnerChat key={tab} reported={tab==='Reports'}
           person={id=>navigate('People',{search:'#'+id})} members={group=>navigate('People',{group})}
           updated={()=>refresh(n=>n+1)}/>:

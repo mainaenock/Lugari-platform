@@ -17,6 +17,21 @@ const ok = (body: object = {}): Result => ({ status: 200, body });
 const wards = ['lumakanda', 'lugari', 'mautuma', 'chekalini', 'chevaywa', 'lwandeti'];
 const day = 86400000;
 
+type Listing = {id:number; category:string; status:string; resident:number; title:string; body:string; ward:string; revision:number; draft:string|null; live:string|null};
+const listingQuery = `SELECT a.*,coalesce(b.revision,j.revision,0) AS revision,b.draft,coalesce(b.live,j.live) AS live
+  FROM adverts a LEFT JOIN business_profiles b ON b.ad=a.id LEFT JOIN job_versions j ON j.ad=a.id`;
+
+function snapshot(row:Listing) {
+  const {title,body,ward,category}=row;
+  return {title,body,ward,category,...JSON.parse(row.draft || '{}')};
+}
+function privateListing(row:Listing) {
+  const {id,status,resident,revision,live}=row;
+  const profile=snapshot(row);
+  return {...profile,id,status,resident,revision,published:!!live || status==='Approved',
+    needsVerification:!!profile.phone && profile.phone!==JSON.parse(live || '{}').phone};
+}
+
 export function initialize(sql: Query) {
   sql('CREATE TABLE IF NOT EXISTS article_comments(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, slug TEXT NOT NULL, author INTEGER NOT NULL REFERENCES residents, body TEXT NOT NULL, created INTEGER NOT NULL)');
   sql('CREATE INDEX IF NOT EXISTS article_thread ON article_comments(kind,slug,id)');
@@ -47,6 +62,10 @@ export function initialize(sql: Query) {
     percent INTEGER, note TEXT, created INTEGER)`);
   sql(`CREATE TABLE IF NOT EXISTS adverts(id INTEGER PRIMARY KEY, resident INTEGER REFERENCES accounts,
     category TEXT, title TEXT, body TEXT, ward TEXT, status TEXT DEFAULT 'Pending', created INTEGER)`);
+  sql('CREATE TABLE IF NOT EXISTS listing_review(category TEXT PRIMARY KEY, required INTEGER NOT NULL)');
+  sql('CREATE TABLE IF NOT EXISTS job_versions(ad INTEGER PRIMARY KEY REFERENCES adverts, revision INTEGER NOT NULL, live TEXT)');
+  sql('CREATE TABLE IF NOT EXISTS business_profiles(ad INTEGER PRIMARY KEY REFERENCES adverts, revision INTEGER NOT NULL, draft TEXT NOT NULL, live TEXT)');
+  sql('CREATE TABLE IF NOT EXISTS business_photos(src TEXT PRIMARY KEY, resident INTEGER REFERENCES accounts)');
   sql('CREATE TABLE IF NOT EXISTS owner(id INTEGER PRIMARY KEY CHECK(id=1), password_hash TEXT NOT NULL)');
   sql('CREATE TABLE IF NOT EXISTS activity(id INTEGER PRIMARY KEY, resident INTEGER REFERENCES residents, event TEXT, created INTEGER)');
   sql('CREATE INDEX IF NOT EXISTS person_activity ON activity(resident, id)');
@@ -160,7 +179,7 @@ function directory(sql:Query,data:Payload) {
     (SELECT group_concat(project) FROM assignments WHERE resident=a.resident) AS assigned,
     (SELECT created FROM activity WHERE resident=a.resident AND event IN ('Registration','Sign-in') ORDER BY id DESC LIMIT 1) AS lastLogin
     FROM accounts a JOIN residents r ON a.resident=r.id LEFT JOIN access_requests q ON q.resident=a.resident) `;
-  const [queues]=sql("SELECT (SELECT count(*) FROM adverts WHERE status='Pending') AS ads,(SELECT count(DISTINCT entry) FROM reports) AS reports");
+  const [queues]=sql("SELECT (SELECT count(*) FROM adverts WHERE status IN ('Pending','Phone pending') AND category='businesses') AS ads,(SELECT count(*) FROM adverts WHERE status='Pending' AND category='jobs') AS jobs,(SELECT count(DISTINCT entry) FROM reports) AS reports");
   if(data.summary===1)return ok({queues,ownerEmail});
   const [counts]=sql(people+`SELECT count(*) AS total,count(requested) AS pending,coalesce(sum(sms),0) AS sms,
     count(CASE WHEN role!='User' THEN 1 END) AS special FROM people`+(data.overview===1?where:''),...(data.overview===1?args:[]));
@@ -202,13 +221,15 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
   const project = clean(data.project);
   const validProject = projects.some(item => item.slug === project) ||
     !!(project && sql("SELECT 1 FROM publications WHERE kind='projects' AND slug=?",project).length);
+  const reviewRequired=(category:string)=>sql<{required:number}>('SELECT required FROM listing_review WHERE category=?',category)[0]?.required!==0;
   const account = () => {
     if (!user) return null;
     const assigned = sql<{project:string}>('SELECT project FROM assignments WHERE resident=?', user.id).map(row => row.project);
-    return { ...user, assigned,
-      ads: sql('SELECT id,title,status,category FROM adverts WHERE resident=? ORDER BY id DESC LIMIT 50', user.id),
+    return { ...user, assigned, reviewRequired:{jobs:reviewRequired('jobs'),businesses:reviewRequired('businesses')},
+      phone:sql<{phone:string}>('SELECT phone FROM accounts WHERE resident=?',user.id)[0]?.phone,
+      ads: sql<Listing>(listingQuery+' WHERE a.resident=? ORDER BY a.id DESC',user.id).map(privateListing),
       ...(user.staff ? {
-        pending: sql("SELECT id,title,body,category,ward,resident FROM adverts WHERE status='Pending' ORDER BY id LIMIT 50"),
+        pending: sql<Listing>(listingQuery+" WHERE a.status IN ('Pending','Phone pending') AND (a.category='jobs' OR ?=1) ORDER BY a.id",user.admin).map(privateListing),
         totals: sql('SELECT ward,count(*) AS total,sum(sms) AS opted FROM accounts GROUP BY ward'),
       } : {}),
       request: sql('SELECT role,project FROM access_requests WHERE resident=?',user.id)[0],
@@ -259,7 +280,10 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
     if (view === 'account') return ok({account:account()});
     if (view === 'progress') return ok({updates:sql(`SELECT p.id,project,percent,note,created,r.name FROM progress p
       JOIN residents r ON p.resident=r.id WHERE project=? ORDER BY p.id DESC LIMIT 50`,project)});
-    if (view === 'adverts') return ok({ads:sql("SELECT id,title,body,ward,category FROM adverts WHERE status='Approved' AND category=? ORDER BY id DESC LIMIT 100",clean(data.category))});
+    if (view === 'adverts') {
+      const rows=sql<Listing>(listingQuery+" WHERE a.status NOT IN ('Filled','Removed') AND (a.status='Approved' OR b.live IS NOT NULL OR j.live IS NOT NULL) AND a.category=? AND (?=0 OR a.id=?) ORDER BY a.id DESC LIMIT 100",clean(data.category),id,id);
+      return ok({ads:rows.map(row=>({id:row.id,...(row.live?JSON.parse(row.live):snapshot(row))}))});
+    }
     if (view === 'reports' && !user?.staff) return fail(403, 'Staff sign-in required.');
     const me = user ? { id:user.id,name:user.name,staff:user.staff, groups: sql<{ward: string}>('SELECT ward FROM members WHERE resident=?', user.id).map(row => row.ward) } : null;
     if(view==='inbox'){
@@ -495,23 +519,159 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
     sql('INSERT INTO progress(project,resident,percent,note,created) VALUES(?,?,?,?,?)',project,user.id,percent,note,now);
     return ok();
   }
+  if(action==='business-photo'){
+    if(!advertCategories(user.kind).includes('businesses'))return fail(403,'Business owner access required.');
+    if(limited('business-photo:'+user.id,24,3600000))return fail(429,'Photo limit reached. Try again in an hour.');
+    const src='/media/post-'+crypto.randomUUID();
+    sql('INSERT INTO business_photos VALUES(?,?)',src,user.id);
+    return ok({src});
+  }
+  if(action==='admin-listings'){
+    if(!user.admin)return fail(403,'Super admin access required.');
+    const category=clean(data.category);
+    if(!['jobs','businesses'].includes(category))return fail(400,'Choose a listing type.');
+    const filters=['a.category=?'];
+    const args:(string|number)[]=[category];
+    if(data.filter==='removed')filters.push("a.status='Removed'");
+    else filters.push("a.status!='Removed'");
+    if(data.filter==='public')filters.push("(a.status='Approved' OR a.live IS NOT NULL)");
+    const search=clean(data.search).slice(0,100);
+    if(search){
+      filters.push(`(instr(lower(a.title),lower(?)) OR instr(lower(r.name),lower(?)) OR
+        instr(lower(a.ward),lower(?)) OR instr(lower(coalesce(a.live,'')),lower(?)) OR a.resident=?)`);
+      args.push(search,search,search,search,Number(search.replace(/^#/,''))||0);
+    }
+    const offset=positive(data.offset);
+    const rows=sql<Listing & {ownerName:string;created:number}>('SELECT a.*,r.name AS ownerName FROM ('+listingQuery+') a JOIN residents r ON r.id=a.resident WHERE '+filters.join(' AND ')+' ORDER BY a.id DESC LIMIT 21 OFFSET ?',...args,offset);
+    return ok({more:rows.length>20,ads:rows.slice(0,20).map(row=>({
+      ...privateListing(row),ownerName:row.ownerName,created:row.created,
+      current:row.live && row.status!=='Approved'?JSON.parse(row.live):null
+    }))});
+  }
+  if(action==='remove-listing'){
+    if(!user.admin)return fail(403,'Super admin access required.');
+    const [row]=sql<Listing>(listingQuery+' WHERE a.id=? AND a.category=?',id,clean(data.category));
+    if(!row || row.status==='Removed' || row.revision!==data.revision || row.status!==data.status)
+      return fail(409,'This listing changed. Refresh the list before removing it.');
+    // Retain the record for moderation history, but retire every public version.
+    sql("UPDATE adverts SET status='Removed' WHERE id=?",id);
+    sql('UPDATE job_versions SET live=NULL WHERE ad=?',id);
+    sql('UPDATE business_profiles SET live=NULL WHERE ad=?',id);
+    log(row.resident,'Super admin removed '+row.category+' #'+id);
+    return ok();
+  }
+  if(action==='listing-review'){
+    if(!user.admin)return fail(403,'Super admin access required.');
+    const category=clean(data.category);
+    if(!['jobs','businesses'].includes(category) || (data.required!==0 && data.required!==1))
+      return fail(400,'Choose a valid review setting.');
+    sql('INSERT OR REPLACE INTO listing_review VALUES(?,?)',category,data.required);
+    log(user.id,(data.required?'Enabled':'Disabled')+' review for '+category);
+    return ok();
+  }
+  if(action==='fill-job'){
+    const [job]=sql<Listing>(listingQuery+" WHERE a.id=? AND a.resident=? AND a.status!='Removed' AND a.category='jobs'",id,user.id);
+    if(!job)return fail(403,'You can only manage your own job posts.');
+    if(job.status==='Filled')return fail(409,'This job has already been filled.');
+    if(job.revision!==data.revision)return fail(409,'This job changed. Reload to see its latest details.');
+    sql("UPDATE adverts SET status='Filled' WHERE id=?",id);
+    sql('INSERT OR REPLACE INTO job_versions(ad,revision,live) VALUES(?,?,NULL)',id,job.revision+1);
+    log(user.id,'Marked job #'+id+' as filled');
+    return ok();
+  }
   if (action === 'advertise') {
     const title = clean(data.title), body = clean(data.body);
     const allowed=advertCategories(user.kind);
     // Older single-role clients did not send a category.
     const category=clean(data.category)||(allowed.length===1?allowed[0]:'');
+    const reopening=data.reopen===1;
+    if(reopening && (!id || category!=='jobs'))return fail(400,'Choose a filled job to reopen.');
     if(!allowed.length)return fail(403,'Select Business owner or Employer in your profile.');
     if(!category)return fail(400,'Choose a business or job.');
     if(!allowed.includes(category))return fail(403,'This profile cannot submit that type of advertisement.');
     if (!title || title.length > 100 || !body || body.length > 1200 || !ward)
       return fail(400,category==='businesses'?'Check your business details.':'Check the job details.');
-    sql('INSERT INTO adverts(resident,category,title,body,ward,created) VALUES(?,?,?,?,?,?)',
+    const review=reviewRequired(category);
+    function submitted(adId:number){
+      if(review)return ok({id:adId,status:'Pending'});
+      let status='Approved';
+      if(category==='businesses'){
+        const [row]=sql<Listing>(listingQuery+' WHERE a.id=?',adId);
+        const profile=snapshot(row);
+        // Publish the listing immediately, keeping only the last verified contact number.
+        const previous=JSON.parse(row.live || '{}').phone;
+        if(profile.phone!==previous){
+          profile.phone=previous;
+          status='Phone pending';
+        }
+        sql('UPDATE business_profiles SET live=? WHERE ad=?',JSON.stringify(profile),adId);
+      }else{
+        sql('UPDATE job_versions SET live=NULL WHERE ad=?',adId);
+      }
+      sql('UPDATE adverts SET status=? WHERE id=?',status,adId);
+      return ok({id:adId,status});
+    }
+    if(category==='businesses'){
+      if(data.id && !id)return fail(400,'Invalid business id.');
+      const phone=mobileNumber(clean(data.phone)), email=clean(data.email);
+      const address=clean(data.address), hours=clean(data.hours);
+      const photos=clean(data.photos).split(',').filter(Boolean);
+      if(!phone)return fail(400,'Enter a valid Kenyan mobile number.');
+      if(email && (email.length>254 || !/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(email)))return fail(400,'Check your business email.');
+      if(address.length>200 || hours.length>150)return fail(400,'Shorten your address or opening hours.');
+      const {lat,lng}=data;
+      if((lat!=null || lng!=null) && (typeof lat!=='number'||typeof lng!=='number'|| !Number.isFinite(lat)|| !Number.isFinite(lng)||Math.abs(lat)>85 || Math.abs(lng)>180))
+        return fail(400,'Choose a valid map location.');
+      if(photos.length>6 || new Set(photos).size!==photos.length || photos.some(src=>!sql('SELECT 1 FROM business_photos WHERE resident=? AND src=?',user.id,src).length))
+        return fail(400,'Choose up to six of your own business photos.');
+      const draft=JSON.stringify({phone,email,address,hours,lat,lng,photos});
+      if(id){
+        const [row]=sql<Listing>(listingQuery+" WHERE a.id=? AND a.resident=? AND a.status!='Removed' AND a.category='businesses'",id,user.id);
+        if(!row)return fail(403,'You can only edit your own business.');
+        if(row.revision!==data.revision)return fail(409,'This profile has changed. Reload before editing.');
+        const live=row.live || (row.status==='Approved'?JSON.stringify(snapshot(row)):null);
+        sql("UPDATE adverts SET title=?,body=?,ward=?,status='Pending' WHERE id=?",title,body,ward,id);
+        sql('INSERT OR REPLACE INTO business_profiles(ad,revision,draft,live) VALUES(?,?,?,?)',id,row.revision+1,draft,live);
+        return submitted(id);
+      }
+      const [ad]=sql<{id:number}>('INSERT INTO adverts(resident,category,title,body,ward,created) VALUES(?,?,?,?,?,?) RETURNING id',user.id,category,title,body,ward,now);
+      sql('INSERT INTO business_profiles(ad,revision,draft) VALUES(?,1,?)',ad.id,draft);
+      return submitted(ad.id);
+    }
+    if(data.id){
+      const [job]=sql<Listing>(listingQuery+" WHERE a.id=? AND a.resident=? AND a.status!='Removed' AND a.category='jobs'",id,user.id);
+      if(!job || (job.status==='Filled')!==reopening || job.revision!==data.revision)return fail(409,'This job is unavailable or has changed.');
+      const live=reopening?null:job.live || (job.status==='Approved'?JSON.stringify(snapshot(job)):null);
+      // Older filled jobs lost their revision when closed. Avoid reusing an earlier review number.
+      const revision=reopening && job.revision===0?now:job.revision+1;
+      sql("UPDATE adverts SET title=?,body=?,ward=?,status='Pending' WHERE id=?",title,body,ward,id);
+      sql('INSERT OR REPLACE INTO job_versions(ad,revision,live) VALUES(?,?,?)',id,revision,live);
+      if(reopening)log(user.id,'Reopened job #'+id);
+      return submitted(id);
+    }
+    const [job]=sql<{id:number}>('INSERT INTO adverts(resident,category,title,body,ward,created) VALUES(?,?,?,?,?,?) RETURNING id',
       user.id,category,title,body,ward,now);
-    return ok();
+    return submitted(job.id);
   }
   if (action === 'review') {
     if (!user.staff) return fail(403,'Team access required.');
-    sql("UPDATE adverts SET status=? WHERE id=? AND status='Pending'", data.approve === 1 ? 'Approved' : 'Rejected',id);
+    const [row]=sql<Listing>(listingQuery+" WHERE a.id=? AND a.status IN ('Pending','Phone pending')",id);
+    if(!row)return fail(409,'This listing is no longer pending.');
+    if(row.category==='businesses'){
+      if(!user.admin)return fail(403,'Super admin access required.');
+      if(row.revision!==data.revision)return fail(409,'This business changed. Reload and review the latest version.');
+      if(data.approve===1){
+        if(!row.draft)return fail(400,'Ask the owner to add a public phone number first.');
+        if(privateListing(row).needsVerification && data.verified!==1)return fail(400,'Verify this number with the business owner before approval.');
+        sql('UPDATE business_profiles SET live=? WHERE ad=?',JSON.stringify(snapshot(row)),id);
+      }
+    }
+    if(row.category==='jobs'){
+      if(row.revision!==(data.revision??0))return fail(409,'This job changed. Reload and review the latest details.');
+      if(data.approve===1)sql('UPDATE job_versions SET live=NULL WHERE ad=?',id);
+    }
+    log(row.resident,(data.approve===1?'Approved ':'Rejected ')+row.category+' #'+id);
+    sql("UPDATE adverts SET status=? WHERE id=? AND status IN ('Pending','Phone pending')", data.approve === 1 ? 'Approved' : row.status==='Phone pending'?'Phone rejected':'Rejected',id);
     return ok();
   }
   if (action === 'join' || action === 'leave') {
@@ -568,7 +728,7 @@ async function digest(value: string) {
   return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))));
 }
 
-export async function communityAPI(request: Request, dispatch: (command: Command) => Result | Promise<Result>, store?: Parameters<typeof uploadPhoto>[1]) {
+export async function communityAPI(request: Request, dispatch: (command: Command) => Result | Promise<Result>, store?: Parameters<typeof uploadPhoto>[1]): Promise<Response> {
   const url = new URL(request.url);
   const headers = new Headers({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
   const write = request.method === 'POST';
@@ -577,6 +737,14 @@ export async function communityAPI(request: Request, dispatch: (command: Command
   if (write) {
     if (store && url.searchParams.has('photo') && request.headers.get('origin') === url.origin &&
         request.headers.get('content-type')?.startsWith('multipart/form-data;')) {
+      if(url.searchParams.has('business')){
+        const reservation=await communityAPI(new Request(url.origin+'/api/community',{
+          method:'POST',headers:{origin:url.origin,cookie:request.headers.get('cookie')||'','content-type':'application/json'},
+          body:JSON.stringify({action:'business-photo'})
+        }),dispatch);
+        if(!reservation.ok)return reservation;
+        return uploadPhoto(request,store,(await reservation.json() as {src:string}).src);
+      }
       const owner = await communityAPI(new Request(url.origin + '/api/community?view=owner', {headers:request.headers}), dispatch);
       if (!(await owner.json() as {admin?:boolean}).admin) return reject(403);
       return uploadPhoto(request, store);

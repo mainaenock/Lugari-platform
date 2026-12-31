@@ -45,11 +45,11 @@ export const publication = z.object({
 
 type StorePhoto = (key: string, bytes: Uint8Array) => Promise<unknown>;
 
-export async function uploadPhoto(request: Request, store: StorePhoto) {
+export async function uploadPhoto(request: Request, store: StorePhoto, src = '/media/post-' + crypto.randomUUID()) {
   const invalid = () => Response.json({error:'Choose a smaller JPEG, PNG or WebP photo.'}, {status:400});
   if (Number(request.headers.get('content-length') || Infinity) > 4_000_000) return invalid();
   const form = await request.formData().catch(() => null);
-  const src = '/media/post-' + crypto.randomUUID();
+
   const files = [];
   for (const width of ['480','960']) {
     const file = form?.get(width);
