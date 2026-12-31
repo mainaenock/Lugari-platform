@@ -1,4 +1,4 @@
-import { advertCategories, profileKinds } from '../src/lib/account-types.ts';
+import { advertCategories, mobileNumber, profileKinds, validPublicName } from '../src/lib/account-types.ts';
 import { enqueue, initializeDirectory } from './directory.ts';
 import { invite } from './owner-invite.ts';
 import { compare, hash } from 'bcryptjs';
@@ -347,19 +347,20 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
     }
     const phone = clean(data.phone);
     if (action === 'register') {
+      const name = clean(data.name);
+      if (!validPublicName(name)) return fail(400,'Choose another public name.');
+      if (!ward) return fail(400,'Choose a ward.');
       if (sql('SELECT 1 FROM accounts WHERE phone=?', phone).length) return fail(409, 'Unable to register this number. Try signing in.');
       const [legacy] = sql<{id:number}>('SELECT id FROM residents WHERE key=? AND staff=0 AND id NOT IN (SELECT resident FROM accounts)', command.legacy || '');
       if (command.legacy && !legacy) return fail(400, 'Check your previous community code.');
-      const person = legacy ?? sql<{id:number}>("INSERT INTO residents(name,key) VALUES('Resident',?) RETURNING id", token())[0];
+      const person = legacy ?? sql<{id:number}>('INSERT INTO residents(name,key) VALUES(?,?) RETURNING id', name, token())[0];
       if (legacy) {
         sql('DELETE FROM sessions WHERE resident=?',person.id);
-        sql('UPDATE residents SET key=? WHERE id=?',token(),person.id);
+        sql('UPDATE residents SET key=?,name=? WHERE id=?',token(),name,person.id);
       }
-      else sql("UPDATE residents SET name='Resident ' || id WHERE id=?",person.id);
-      sql("INSERT INTO accounts(resident,phone,password_hash,ward,email,kind) VALUES(?,?,?,?,?,'resident')",
-        person.id, phone, command.credential, ward, clean(data.email) || null);
-      const group = ward || clean(data.joinWard);
-      if (wards.includes(group)) sql('INSERT OR IGNORE INTO members(resident,ward) VALUES(?,?)', person.id, group);
+      sql("INSERT INTO accounts(resident,phone,password_hash,ward,kind) VALUES(?,?,?,?,'resident')",
+        person.id, phone, command.credential, ward);
+      sql('INSERT OR IGNORE INTO members(resident,ward) VALUES(?,?)', person.id, ward);
     }
     const [person] = sql<{resident:number}>('SELECT resident FROM accounts WHERE phone=? AND password_hash=?', phone, command.credential);
     if (!person) return fail(401, 'Check your phone number and password.');
@@ -426,7 +427,7 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
     if (!profileKinds.includes(kind) || ![0,1].includes(Number(data.sms)))
       return fail(400, 'Choose your account type and ward.');
     const name = clean(data.name);
-    if (name && (!/^[\p{L}\p{M} .’'0-9-]{2,50}$/u.test(name) || /official|lugari\s*\.?\s*ke|staff|admin|moderator|serikali|rasmi/i.test(name)))
+    if (name && !validPublicName(name))
       return fail(400, 'Choose another public name.');
     sql('UPDATE accounts SET kind=?,ward=?,sms=?,consent_updated=?,email=? WHERE resident=?',
       kind, ward, Number(data.sms), now, clean(data.email) || null, user.id);
@@ -611,7 +612,7 @@ export async function communityAPI(request: Request, dispatch: (command: Command
     data, write, session: cookie ? await digest(cookie) : '', next: issue ? await digest(next) : '',
     key: '', source: issue ? await digest(request.headers.get('CF-Connecting-IP') || 'local') : '',
   };
-  if (write && (issue || data.action === 'profile')) {
+  if (write && (ownerAuth || data.action === 'profile')) {
     const email = clean(data.email);
     if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))
       return Response.json({error:'Check your email address.'},{status:400,headers});
@@ -633,12 +634,12 @@ export async function communityAPI(request: Request, dispatch: (command: Command
     if (data.action==='owner-setup') command.credential=await hash(password,11);
     else if (stored && await compare(password,stored)) command.credential=stored;
   } else if (issue) {
-    const phone = clean(data.phone).replace(/[\s()-]/g,'').replace(/^(?:0|\+?254)/,'+254');
+    const phone = mobileNumber(clean(data.phone));
     const password = typeof data.password === 'string' ? data.password : '';
     const legacy = clean(data.legacy);
     delete data.password;
     delete data.legacy;
-    if (!/^\+254[17]\d{8}$/.test(phone)) return Response.json({error:'Enter a valid Kenyan mobile number.'},{status:400,headers});
+    if (!phone) return Response.json({error:'Enter a valid Kenyan mobile number.'},{status:400,headers});
     if (password.trim().length < 8 || new TextEncoder().encode(password).length > 72)
       return Response.json({error:'Use at least 8 characters and at most 72 bytes for your password.'},{status:400,headers});
     data.phone = phone;

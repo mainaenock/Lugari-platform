@@ -7,7 +7,7 @@ async function dismissConsent(page: Page) {
 async function enterRole(page: Page, role: 'resident' | 'institution' | 'platform admin') {
   const response = await page.request.post('/api/community', {
     headers:{origin:new URL(page.url()).origin},
-    data:role==='resident' ? {action:'register',phone:'0711000001',password:'test-only-password',ward:'lugari'} :
+    data:role==='resident' ? {action:'register',name:'Jane',phone:'0711000001',password:'test-only-password',ward:'lugari'} :
       {action:'owner-login',email:'mainaenock10@gmail.com',password:process.env.TEST_STAFF_CODE},
   });
   expect(response.ok()).toBeTruthy();
@@ -205,7 +205,7 @@ test('issue submission flows through institution and public status', async ({ pa
 
 test('communication consent and admin decisions remain available after reload', async ({ page }) => {
   await page.goto('/');
-  await page.request.post('/api/community',{headers:{origin:new URL(page.url()).origin},data:{action:'register',phone:'0711000008',ward:'lugari',password:'test-only-password'}});
+  await page.request.post('/api/community',{headers:{origin:new URL(page.url()).origin},data:{action:'register',name:'Jane',phone:'0711000008',ward:'lugari',password:'test-only-password'}});
   await page.request.post('/api/community',{headers:{origin:new URL(page.url()).origin},data:{action:'profile',kind:'resident',sms:0,ward:'lugari'}});
   await page.goto('/account/subscriptions/');
   await dismissConsent(page);

@@ -12,6 +12,7 @@ import { usePublications } from '@/services/publications';
 import { resourceUrl } from '@/services/catalog';
 import type { Project } from '@/lib/types';
 import { ManagerFacts } from './project-fact-editor';
+import { Registration } from './registration';
 
 type Ad = {id:number; title:string; body:string; ward:string; category:string; status:string; resident:number};
 type Account = {
@@ -71,12 +72,10 @@ export function Credentials({registration=false,ward='',complete}:{registration?
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [create,setCreate] = useState(registration);
-  async function submit(event:FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const values = fields(event);
+  async function authenticate(values:Fields) {
     setBusy(true); setError('');
     try {
-      await send({...values,action:create?'register':'login',joinWard:create ? ward : ''});
+      await send({...values,action:create?'register':'login'});
       const {account} = await (await fetch('/api/community?view=account',{cache:'no-store'})).json();
       if (!account) throw new Error('Please enable cookies to sign in.');
       if (account.ward) setPreference('ward',account.ward);
@@ -85,18 +84,15 @@ export function Credentials({registration=false,ward='',complete}:{registration?
       else router.replace('/account/');
     } catch(err) { setError(message(err)); setBusy(false); }
   }
-  return <form className="flow credentials" key={String(create)} onSubmit={submit} method="post">
+  const switchMode=complete ? <button className="text-link" type="button" disabled={busy} onClick={()=>{setCreate(!create); setError('');}}>{t(create?'Sign in':'Create account')}</button> :
+    <Link className="text-link" href={create?'/sign-in/':'/register/'}>{t(create?'Already registered? Sign in':'Create account')}</Link>;
+  if(create) return <Registration ward={ward} busy={busy} error={error} clearError={()=>setError('')} register={authenticate}>{switchMode}</Registration>;
+  return <form className="flow credentials" onSubmit={event=>{event.preventDefault();void authenticate(fields(event));}} method="post">
     <label className="field">{t('Phone number')}<input required type="tel" name="phone" autoComplete="username" placeholder="0712 345 678" maxLength={24}/></label>
-    {create && <label className="field">{t('Email (optional)')}<input type="email" name="email" autoComplete="email" maxLength={254}/></label>}
-    <label className="field">{t('Password')}<input required name="password" type="password" minLength={8} maxLength={72} autoComplete={create?'new-password':'current-password'}/>
-      {create && <span className="small muted">{t('Use at least 8 characters.')}</span>}</label>
-    {create && <>
-      <p className="small muted">{t('Your phone and email stay private. You can choose ward SMS updates later.')}</p>
-    </>}
+    <label className="field">{t('Password')}<input required name="password" type="password" minLength={8} maxLength={72} autoComplete="current-password"/></label>
     {error && <p role="alert" className="error">{t(error)}</p>}
-    <button className="btn" disabled={busy}>{t(create?'Create account':'Sign in')}</button>
-    {complete ? <button className="text-link" type="button" onClick={()=>{setCreate(!create); setError('');}}>{t(create?'Sign in':'Create account')}</button> :
-    <Link className="text-link" href={create?'/sign-in/':'/register/'}>{t(create?'Already registered? Sign in':'Create account')}</Link>}
+    <button className="btn" disabled={busy}>{t('Sign in')}</button>
+    {switchMode}
   </form>;
 }
 

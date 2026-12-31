@@ -25,8 +25,8 @@ test('memberships, announcements, ownership, moderation and revocation', async (
     assert.equal(response.status, expected, JSON.stringify(result.error));
     return { ...result, cookie: response.headers.get('set-cookie')?.split(';')[0] };
   };
-  const resident = await request('', { action: 'register', phone:'0712000001',password, ward: 'mautuma', staff: true });
-  const second = await request('', { action: 'register', phone:'0712000002',password, ward: 'lugari' });
+  const resident = await request('', { action: 'register', name:'Amani',phone:'0712000001',password, ward: 'mautuma', staff: true });
+  const second = await request('', { action: 'register', name:'Kamau',phone:'0712000002',password, ward: 'lugari' });
   const post = { action: 'publish', ward: 'mautuma', body: 'Market day?' };
   await request('', post, 401);
   await request(resident.cookie, post, 403, 'https://elsewhere.test');
@@ -64,8 +64,9 @@ test('memberships, announcements, ownership, moderation and revocation', async (
   const other = (await info(second.cookie)).id;
   const author = (await info(resident.cookie)).id;
   assert.equal((await info(resident.cookie)).admin,0);
-  await request('',{action:'register',phone:'+254712000001',ward:'lugari',password},409);
-  await request('',{action:'register',phone:'0712000004',password},400);
+  await request('',{action:'register',name:'Amani',phone:'+254712000001',ward:'lugari',password},409);
+  await request('',{action:'register',name:'Alex',phone:'0712000004',password},400);
+  await request('',{action:'register',ward:'lugari',phone:'0712000004',password},400);
   await request('',{action:'login',phone:'0712000001',password:'wrong-password'},401);
   assert.ok(!JSON.stringify(sql('SELECT * FROM accounts')).includes(password));
   {

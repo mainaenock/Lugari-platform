@@ -209,7 +209,6 @@ function ExtraContent({ path }: { path: string }): ReactNode {
     case 'live': return <><div className="panel flow"><Radio size={26}/><h2>No live broadcast now</h2><p>See the public calendar for sessions and meeting times.</p><Link className="btn" href="/events/">Open events</Link></div><SectionHeading title="Previous community coverage" /><SportsCoverage /></>;
     case 'offline': return <div className="panel flow"><WifiOff size={28} /><h2>Check your connection</h2><Link className="btn" href="/">Try the homepage</Link></div>;
     case 'sign-in': return <SignIn />;
-    case 'register': return <SignIn registration />;
     case 'contact': return <><div className="grid two">{panel('Constituency information', 'For official services use Lugari NG-CDF or the relevant government office.', 'Lugari NG-CDF website', 'https://lugari.ngcdf.go.ke/')}{panel('Corrections and updates', 'If you can identify a record that needs to change, send a correction with the relevant source.', 'Suggest a correction', '/corrections/')}</div><IntakeForm bucket="platform feedback" label="Share platform feedback" /></>;
     case 'about': return <div className="grid">{[
       panel('For residents', 'Look up schools, projects and events in your ward.', 'Find your ward', '/wards/'),
@@ -227,6 +226,10 @@ function ExtraContent({ path }: { path: string }): ReactNode {
   }
 }
 export function PublicPage({ path }: { path: string }) {
+  if (path === 'register') return <div className="signup-page">
+    <h1 className="sr-only"><Translate>Create account</Translate></h1>
+    <SignIn registration />
+  </div>;
   if (path === 'community') return <CommunityBoard screen="feed" />;
   if (path === 'community/groups') return <CommunityBoard screen="groups" />;
   if (path === 'announcements') return <CommunityBoard screen="announcements" />;
