@@ -5,7 +5,8 @@ import Link from '@/components/link';
 import { useSearchParams } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
-import { CalendarPlus, Check, Clipboard, Save, Share2 } from 'lucide-react';
+import { Bookmark, CalendarPlus, Check, Clipboard, Copy, Save, Share2, ThumbsUp } from 'lucide-react';
+import { translate } from '@/lib/strings';
 import { tenant, wardName } from '@/lib/tenant';
 import { formatDate } from '@/lib/format';
 import { caseTrackerUrl, newId, saveItem, submitCase, toggleList, useSimulation } from '@/services/local';
@@ -134,6 +135,46 @@ export function CopyButton({ value, label = 'Copy link' }: { value?: string; lab
     catch { setMessage('Copy manually: ' + text); }
   }}><Clipboard size={16} />{label}</button>{message && <p role="status" className="small muted break-all">{message}</p>}</div>;
 }
+export function ArticleActions({ href, shareUrl, title }: { href: string; shareUrl: string; title: string }) {
+  const state = useSimulation();
+  const t = (text: string) => translate(state.preferences.language, text);
+  const liked = state.likedNews.includes(href);
+  const saved = state.saved.includes(href);
+  const [feedback, setFeedback] = useState('');
+  const [options, setOptions] = useState(false);
+  async function share() {
+    setFeedback('');
+    if (options) return setOptions(false);
+    if (navigator.share) {
+      try { await navigator.share({ title, url: shareUrl }); return; }
+      catch (error) { if (error instanceof Error && error.name === 'AbortError') return; }
+    }
+    setOptions(true);
+  }
+  async function copy() {
+    try { await navigator.clipboard.writeText(shareUrl); setFeedback(t('Copied')); }
+    catch { setFeedback(t('Copy manually') + ' ' + shareUrl); }
+  }
+  return <footer className="no-print">
+    <div className="article-actions">
+      <button aria-pressed={liked} onClick={() => toggleList('likedNews', href)}>
+        <ThumbsUp size={19} fill={liked ? 'currentColor' : 'none'} />{t(liked ? 'Liked' : 'Like')}
+      </button>
+      <button aria-label={t(saved ? 'Saved' : 'Save')} aria-pressed={saved} onClick={() => toggleList('saved', href)}>
+        <Bookmark size={19} fill={saved ? 'currentColor' : 'none'} />
+      </button>
+      <button aria-label={t('Copy link')} onClick={copy}><Copy size={19} /></button>
+      <button aria-expanded={options} onClick={share}><Share2 size={19} />{t('Share')}</button>
+    </div>
+    {options && <div className="button-row">
+      <a className="text-link" target="_blank" rel="noopener noreferrer" href={'https://wa.me/?text=' + encodeURIComponent(title + ' ' + shareUrl)}>WhatsApp</a>
+      <a className="text-link" target="_blank" rel="noopener noreferrer" href={'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl)}>Facebook</a>
+      <a className="text-link" href={'mailto:?subject=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(shareUrl)}>Email</a>
+    </div>}
+    <p role="status" className="small muted break-all">{feedback}</p>
+  </footer>;
+}
+
 export function DetailActions({ href, shareUrl, title, kind }: { href: string; shareUrl: string; title: string; kind: string }) {
   const state = useSimulation();
   const [feedback, setFeedback] = useState('');

@@ -6,11 +6,13 @@ export interface Preferences {
   theme: 'light' | 'dark'; language: 'en' | 'sw'; saver: boolean; ward: string; consent?: ConsentRecord;
 }
 export interface SimulationState {
+  likedNews: string[];
   preferences: Preferences; role?: Role; name?: string; cases: CivicCase[]; saved: string[]; recent: string[];
   subscriptions: Subscription; campaigns: Campaign[]; audit: AuditEvent[]; items: Record<string, WorkflowItem[]>;
   decisions: Record<string, string>; read: string[]; responses: string[]; reminders: string[];
 }
 export const initial: SimulationState = {
+  likedNews: [],
   preferences: { theme: 'light', language: 'en', saver: false, ward: '' },
   cases: [], saved: [], recent: [], subscriptions: { channels: [], topics: [], marketing: false },
   campaigns: [], audit: [], items: {}, decisions: {}, read: [], responses: [], reminders: [],
@@ -65,7 +67,7 @@ export function setPreference<K extends keyof Preferences>(key: K, value: Prefer
   updateLocal(state => ({ ...state, preferences: { ...state.preferences, [key]: value } }));
 }
 
-export function toggleList(key: 'saved' | 'read' | 'responses' | 'reminders', value: string) {
+export function toggleList(key: 'likedNews' | 'saved' | 'read' | 'responses' | 'reminders', value: string) {
   updateLocal(state => ({
     ...state, [key]: state[key].includes(value) ? state[key].filter(item => item !== value) : [...state[key], value],
   }));

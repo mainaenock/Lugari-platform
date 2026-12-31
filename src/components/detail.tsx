@@ -6,10 +6,41 @@ import { directories } from '@/lib/routes';
 import { baseUrl, tenant, wardName } from '@/lib/tenant';
 import type { Project, Resource } from '@/lib/types';
 import { catalog, resourceUrl } from '@/services/catalog';
-import { DetailActions, IntakeForm } from './engagement';
+import { ArticleActions, DetailActions, IntakeForm } from './engagement';
 import { MapPanel, PageHeading, ResourceGrid, SectionHeading, SourceLabel, TrustBadge } from './content';
 import { ReadAloud } from './read-aloud';
-import { DeadlineTag, LocalDate, LocalImage, Translate } from './preferences';
+import { BackLink, DeadlineTag, LocalDate, LocalImage, Translate } from './preferences';
+
+function NewsArticle({ item }: { item: Resource }) {
+  const path = resourceUrl(item);
+  const details = item.details ?? [];
+  const gallery = item.gallery ?? [];
+  function photo(media: NonNullable<Resource['image']>) {
+    return <figure key={media.src}>
+      <LocalImage media={media} mode="gallery" />
+      <figcaption className="small muted">{media.alt}{media.caption && ' · ' + media.caption}</figcaption>
+    </figure>;
+  }
+  return <article className="news-article">
+    <BackLink parent={{ label: directories.news.title, href: '/news/' }} />
+    <h1><Translate>{item.title}</Translate></h1>
+    <div className="rsrc-meta">
+      <SourceLabel source={item.source} date={item.date} />
+      <Translate>{item.trust}</Translate>
+      <ReadAloud paragraphs={[item.title, item.summary, ...details.flatMap(detail => [detail.heading, detail.text])]} />
+    </div>
+    <p className="lead"><Translate>{item.summary}</Translate></p>
+    {item.image && photo(item.image)}
+    {details.map(({ heading, text }, index) => <div key={heading}>
+      <p><strong><Translate>{heading}</Translate></strong> <Translate>{text}</Translate></p>
+      {gallery[index] && photo(gallery[index])}
+    </div>)}
+    {gallery.slice(details.length).map(photo)}
+    {item.slug === 'get-to-know-your-lugari-ward' && <Link className="text-link" href="/wards/"><Translate>Select your ward</Translate></Link>}
+    {item.slug === 'finding-lugari-bursary-information' && <Link className="text-link" href="/education/"><Translate>Bursary forms</Translate></Link>}
+    <ArticleActions href={path} shareUrl={new URL(path, baseUrl).href} title={item.title} />
+  </article>;
+}
 
 export function ResourceDetail({ item }: { item: Resource }) {
   const path = resourceUrl(item);
@@ -25,18 +56,20 @@ export function ResourceDetail({ item }: { item: Resource }) {
     candidates.sort((a, b) => priority(b) - priority(a));
   }
   const related = candidates.slice(0, compact ? 6 : 3);
+  const news = item.kind === 'news';
   return <>
+    {!news &&
     <PageHeading title={item.title} intro={item.summary} parent={{ label: directories[item.kind].title, href: '/' + item.kind + '/' }}>
-      {(item.kind === 'news' || item.kind === 'alerts') && <>
+      {item.kind === 'alerts' && <>
         {item.date && <LocalDate value={item.date} />}
         <ReadAloud paragraphs={[item.title, item.summary, ...(item.details ?? []).flatMap(detail => [detail.heading, detail.text])]} />
       </>}
       <TrustBadge trust={item.trust} />
       {item.status && <span className="status" data-tone="warm">{project && 'Source status · '}<Translate>{item.status}</Translate></span>}
       {place && <span className="rsrc-meta"><MapPin size={15} />{place}</span>}
-    </PageHeading>
+    </PageHeading>}
     <div className="wrap section flow">
-      <div className="content-grid">
+      {news ? <NewsArticle item={item} /> : <div className="content-grid">
         <div className="flow">
           {cover && <figure className="detail-cover flow-tight">
             <LocalImage media={cover} mode="gallery" />
@@ -59,8 +92,6 @@ export function ResourceDetail({ item }: { item: Resource }) {
               {(item.details || [{ heading: formatDate(item.date), text: item.summary }]).map(detail => <li key={detail.heading}><h3><Translate>{detail.heading}</Translate></h3><p><Translate>{detail.text}</Translate></p></li>)}
             </ol>
           </section>}
-          {item.slug === 'get-to-know-your-lugari-ward' && <Link className="btn" href="/wards/"><Translate>Select your ward</Translate></Link>}
-          {item.slug === 'finding-lugari-bursary-information' && <Link className="btn" href="/education/"><Translate>Bursary forms</Translate></Link>}
           {photos.length > 0 && <section className="panel flow"><h2><Translate>{project ? 'Project photos' : 'Photos'}</Translate></h2>
             <div className={'grid ' + (photos.length === 1 ? 'single' : 'two')}>{photos.map(media => <figure className="flow-tight" key={media.src}>
               <LocalImage mode="gallery" media={media} /><figcaption className="small muted">{media.alt}. {media.caption}</figcaption></figure>)}</div>
@@ -91,7 +122,7 @@ export function ResourceDetail({ item }: { item: Resource }) {
           {item.kind === 'businesses' && <IntakeForm bucket="business claim" subject={item.title} label="Claim this business" includeWard={false} />}
           {item.kind === 'marketplace' && <IntakeForm bucket="listing report" subject={item.title} label="Report listing" includeWard={false} />}
         </aside>
-      </div>
+      </div>}
       {project && <IntakeForm bucket="project observation" subject={item.title} label="Submit a project observation" includeWard={false} />}
       {related.length > 0 && (compact ?
         <section className="recommendations" aria-labelledby="related-heading">
