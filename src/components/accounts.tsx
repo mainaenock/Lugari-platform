@@ -10,6 +10,8 @@ import { tenant, wardName } from '@/lib/tenant';
 import { advertCategories, profileKind } from '@/lib/account-types';
 import { usePublications } from '@/services/publications';
 import { resourceUrl } from '@/services/catalog';
+import type { Project } from '@/lib/types';
+import { ManagerFacts } from './project-fact-editor';
 
 type Ad = {id:number; title:string; body:string; ward:string; category:string; status:string; resident:number};
 type Account = {
@@ -161,7 +163,8 @@ export function Profile({account:a, smsOnly=false}:{account:Account; smsOnly?:bo
 }
 
 export function AccountTools({account:a,overview=false}:{account:Account;overview?:boolean}) {
-  const projects=usePublications().catalog.list('projects');
+  const publications=usePublications();
+  const projects=publications.catalog.list('projects');
   const title = (slug:string) => projects.find(p=>p.slug===slug)?.title;
   const t=useText();
   const categories=advertCategories(a.kind);
@@ -214,14 +217,18 @@ export function AccountTools({account:a,overview=false}:{account:Account;overvie
     </nav>
     </>}
     {status && <p role="status" className="notice">{status}</p>}
-    {a.assigned.map(slug=><form className="panel flow" key={slug} onSubmit={e=>submit(e,'progress')}>
+    {a.assigned.map(slug=><section className="panel flow" key={slug}>
       <h2>{title(slug)}</h2>
+      {publications.status==='ready' && projects.filter(p=>p.slug===slug).map(p=><ManagerFacts key={slug} project={p as Project}/>)}
+      {publications.status==='error' && <p role="alert">Unable to load project details. Reload to try again.</p>}
+      <form className="flow" onSubmit={e=>submit(e,'progress')}>
       <input type="hidden" name="project" value={slug}/>
       <label className="field">Work completed (%)<input type="number" name="percent" min="0" max="100" required/></label>
       <label className="field">Public update<textarea name="note" maxLength={1200} required placeholder="What has been completed and what comes next?"/></label>
       <p className="small muted">Your public name and update will appear on the project page immediately.</p>
       <div className="button-row"><button className="btn" disabled={busy}>Publish progress</button>{projects.filter(p=>p.slug===slug).map(p=><Link key={slug} className="text-link" href={resourceUrl(p)}>View public page</Link>)}</div>
-    </form>)}
+      </form>
+    </section>)}
     {!!a.staff && <>
       <section className="panel flow"><h2>Ward contacts</h2><p className="small muted">Registration and SMS preferences only. Numbers have not been verified. Messaging is not active.</p>
         {tenant.wards.map(w=>{const row=a.totals.find(r=>r.ward===w.slug);return <p key={w.slug}>{w.name} · {row?.total||0} accounts · {row?.opted||0} opted in</p>;})}

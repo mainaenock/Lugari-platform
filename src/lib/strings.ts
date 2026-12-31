@@ -14,6 +14,7 @@ const swahili: Record<string, string> = {
   'Not set': 'Haijawekwa',
   'Comments': 'Maoni',
   'Project details and funding': 'Maelezo na ufadhili wa mradi',
+  'Project links and corrections': 'Viungo na masahihisho ya mradi',
   'Choose a ward in Edit profile before enabling SMS.': 'Chagua wadi katika wasifu wako kabla ya kuwasha SMS.',
   'Write a comment': 'Andika maoni',
   'Post comment': 'Tuma maoni',

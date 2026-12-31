@@ -118,6 +118,18 @@ test('phone signup, role selection, return sign-in and public progress', async (
   await owner.getByRole('button',{name:'Approve Project'}).click();
   await expect(owner.getByText('Access decision saved.')).toBeVisible();
   await page.reload();
+  const factRequest=(project:string,revision=0)=>page.request.post('/api/community?publish=1',{
+    headers:{origin:new URL(page.url()).origin},
+    data:{action:'project-facts',project,revision,facts:[{label:'Funding source',value:'Test fund'}]},
+  });
+  expect((await factRequest('chekalini-market')).status()).toBe(403);
+  await page.getByRole('button',{name:'Edit project details and funding'}).click();
+  await page.getByRole('button',{name:'Add detail'}).click();
+  await page.getByLabel('Detail title').fill('Reference');
+  await page.getByLabel('Value',{exact:true}).fill('MW-2026-18');
+  await page.getByRole('button',{name:'Publish details'}).click();
+  await expect(page.getByText('Project details published.')).toBeVisible();
+  expect((await factRequest('manyonyi-solar-water-project')).status()).toBe(409);
   await page.getByLabel('Work completed (%)').fill('45');
   await page.getByLabel('Public update').fill('The main pipe is installed.');
   await page.getByRole('button',{name:'Publish progress'}).click();
@@ -126,6 +138,17 @@ test('phone signup, role selection, return sign-in and public progress', async (
   await guest.goto('/projects/manyonyi-solar-water-project/');
   await expect(guest.getByText('The main pipe is installed.')).toBeVisible();
   await expect(guest.getByText('45% complete')).toBeVisible();
+  await expect(guest.getByRole('rowheader',{name:'Reference'})).toBeVisible();
+  await expect(guest.getByRole('cell',{name:'MW-2026-18'})).toBeVisible();
+  await expect(guest.locator('.project-facts tr')).toHaveCount(1);
+  await page.getByRole('button',{name:'Edit project details and funding'}).click();
+  await expect(page.getByLabel('Value',{exact:true})).toHaveValue('MW-2026-18');
+  await page.getByRole('button',{name:'Remove detail 1'}).click();
+  await page.getByRole('button',{name:'Publish details'}).click();
+  await expect(page.getByText('Project details published.')).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByText('45% complete')).toBeVisible();
+  await expect(guest.locator('.project-facts')).toHaveCount(0);
   await guest.close();
   await owner.close();
 });

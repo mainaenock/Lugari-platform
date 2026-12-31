@@ -2,12 +2,33 @@ import { z } from 'zod';
 
 const short = z.string().trim().min(1).max(300);
 const money = z.number().nonnegative().max(Number.MAX_SAFE_INTEGER).optional();
+export const projectFactsSchema = z.array(z.object({
+  label:z.string().trim().min(1).max(80),
+  value:z.string().trim().min(1).max(400),
+})).max(20);
+
+// Retain the structured fields used by project directory filters and allocation reports.
+export function projectFields(rows:z.infer<typeof projectFactsSchema>) {
+  const find = (labels:string[]) => rows.find(row=>labels.includes(row.label.toLowerCase()))?.value;
+  function amount(...labels:string[]) {
+    const value = find(labels)?.replace(/^(ksh|kes)\.?\s*/i,'');
+    if (!value || !/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(value)) return;
+    const parsed = Number(value.replaceAll(',',''));
+    if (parsed <= Number.MAX_SAFE_INTEGER) return parsed;
+  }
+  return {
+    organization:find(['implementing institution']), funding:find(['funding source']),
+    financialYear:find(['financial year']), price:amount('published allocation','approved budget','budget'),
+    estimatedCost:amount('published estimated cost','estimated cost'), spent:amount('recorded spending','spent'),
+  };
+}
 const photo = z.object({
   src: z.string().regex(/^\/media\/[a-z0-9-]{1,150}$/),
   alt: short, caption: z.string().max(600).optional(),
 });
 export const publication = z.object({
   kind: z.enum(['news', 'projects']),
+  facts: projectFactsSchema.optional(),
   slug: z.string().regex(/^[a-z0-9-]{1,120}$/),
   title: short, summary: z.string().trim().min(1).max(3000), category: short,
   date: z.string().regex(/^\d{4}(-(?:0[1-9]|1[0-2])(-(?:0[1-9]|[12]\d|3[01]))?)?$/).optional(),

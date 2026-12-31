@@ -3,7 +3,7 @@ import { enqueue, initializeDirectory } from './directory.ts';
 import { invite } from './owner-invite.ts';
 import { compare, hash } from 'bcryptjs';
 import { projects } from '../src/data/projects.ts';
-import { publication, uploadPhoto } from './publications.ts';
+import { publication, projectFactsSchema, projectFields, uploadPhoto } from './publications.ts';
 // A constituency has one shared feed, resident directory and moderation queue.
 // Both the Worker and the local preview call these synchronous SQLite operations.
 export type Query = <T>(statement: string, ...args: (string | number | null)[]) => T[];
@@ -385,11 +385,29 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
     const original = previous ? JSON.parse(previous.content) : projects.find(p=>p.slug===item.slug);
     const progressUpdated = item.kind !== 'projects' ? undefined :
       original?.progress !== item.progress ? revision : original?.progressUpdated;
-    sql('INSERT OR REPLACE INTO publications VALUES(?,?,?,?)', item.kind,item.slug,revision,JSON.stringify({...item,progressUpdated}));
+    const fields = item.kind === 'projects' && item.facts ? projectFields(item.facts) : {};
+    sql('INSERT OR REPLACE INTO publications VALUES(?,?,?,?)', item.kind,item.slug,revision,JSON.stringify({...item,...fields,progressUpdated}));
     log(user.id,'Published ' + item.kind + '/' + item.slug);
     return ok({revision});
   }
   if (limited('activity:' + user.id, 60, 60000)) return fail(429, 'Please wait a minute and try again.');
+  if (action === 'project-facts') {
+    if (!validProject || !sql('SELECT 1 FROM assignments WHERE project=? AND resident=?',project,user.id).length)
+      return fail(403,'You are not assigned to this project.');
+    const parsed = projectFactsSchema.safeParse(data.facts);
+    if (!parsed.success) return fail(400,'Enter a title and value for each project detail.');
+    const [previous] = sql<{revision:number;content:string}>("SELECT revision,content FROM publications WHERE kind='projects' AND slug=?",project);
+    if ((previous?.revision ?? 0) !== data.revision) return fail(409,'This project changed. Reload and review the latest details before publishing.');
+    const {image,details,gallery,...original} = previous ? JSON.parse(previous.content) : projects.find(p=>p.slug===project)!;
+    const blocks = original.blocks ?? [
+      ...(image ? [{photo:image}] : []), ...(details ?? []), ...(gallery ?? []).map((photo:object)=>({photo})),
+    ];
+    const revision = Math.max(now,(previous?.revision ?? 0)+1);
+    const content = {...original,blocks,facts:parsed.data,...projectFields(parsed.data)};
+    sql("INSERT OR REPLACE INTO publications VALUES('projects',?,?,?)",project,revision,JSON.stringify(content));
+    log(user.id,'Updated project details for ' + project);
+    return ok({revision});
+  }
   if (action === 'comment') {
     const body = clean(data.body);
     if (!body || body.length > 1500) return fail(400,'Check the length of your message.');
@@ -574,7 +592,7 @@ export async function communityAPI(request: Request, dispatch: (command: Command
       if (body.length > (url.searchParams.has('publish') ? 120000 : 10000)) return reject(413);
     }
     try { data = JSON.parse(body + decoder.decode()); } catch { return reject(400); }
-    if (body.length > 10000 && data?.action !== 'publish-record') return reject(413);
+    if (body.length > 10000 && data?.action !== 'publish-record' && data?.action !== 'project-facts') return reject(413);
     if (!data || typeof data !== 'object' || Array.isArray(data) ||
         typeof data.action !== 'string' || data.action !== clean(data.action)) return reject(400);
   } else if (request.method === 'GET') {

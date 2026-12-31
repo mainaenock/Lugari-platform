@@ -15,7 +15,9 @@ export interface Resource {
   status?: string; image?: MediaAsset; gallery?: MediaAsset[]; details?: { heading: string; text: string }[];
   price?: number; href?: string; keywords?: string[];
 }
+export type ProjectFact = { label:string; value:string };
 export interface Project extends Resource {
+  facts?: ProjectFact[];
   progressUpdated?: number;
   kind: 'projects'; status: ProjectStatus; progress?: number; funding?: string; spent?: number; financialYear?: string; estimatedCost?: number;
 }

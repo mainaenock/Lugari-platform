@@ -8,6 +8,8 @@ import { resourceUrl } from '@/services/catalog';
 import { articleBlocks, usePublications } from '@/services/publications';
 import { uploadPhoto } from '@/services/upload-photo';
 import { LocalImage } from './preferences';
+import { FactFields } from './project-fact-editor';
+import { projectFacts } from '@/lib/project-facts';
 
 type Kind = 'news' | 'projects';
 const statuses = ['Proposed','Planned','Procurement','In progress','Completed','Delayed','Suspended','Ready for handover','Reported activity'];
@@ -53,6 +55,7 @@ export default function Publisher({kind}:{kind:Kind}) {
 
 function Editor({item,cancel,done}:{item:Resource;cancel:()=>void;done:(item:Resource)=>void}) {
   const project = item.kind === 'projects' ? item as Project : undefined;
+  const [facts,setFacts] = useState(()=>project ? projectFacts(project) : []);
   const [blocks,setBlocks] = useState(()=>articleBlocks(item));
   const [busy,setBusy] = useState('');
   const [error,setError] = useState('');
@@ -85,9 +88,7 @@ function Editor({item,cancel,done}:{item:Resource;cancel:()=>void;done:(item:Res
       kind:item.kind,slug:item.slug,title:text('title')!,summary:text('summary')!,category:text('category')!,
       ward:text('ward'),date:text('date'),trust:text('trust') as Resource['trust'],keywords:item.keywords,
       source:{name:text('source')!,url:text('url')},blocks,
-      ...(project && {status:text('status'),location:text('location'),organization:text('organization'),
-        progress:number('progress'),funding:text('funding'),financialYear:text('financialYear'),
-        price:number('price'),estimatedCost:number('estimatedCost'),spent:number('spent')}),
+      ...(project && {status:text('status'),location:text('location'),progress:number('progress'),facts}),
     };
     setError('');
     setBusy('Publishing…');
@@ -118,12 +119,10 @@ function Editor({item,cancel,done}:{item:Resource;cancel:()=>void;done:(item:Res
       {project && <div className="grid two">
         <label className="field">Project status<select name="status" defaultValue={project.status}>{statuses.map(status=><option key={status}>{status}</option>)}</select></label>
         <label className="field">Progress (%)<input name="progress" type="number" min="0" max="100" defaultValue={project.progress}/></label>
-        {(['location','organization','funding','financialYear','price','estimatedCost','spent'] as const).map((key,i)=>
-          <label className="field" key={key}>{['Location','Implementing institution','Funding source','Financial year','Budget (KSh)','Estimated cost (KSh)','Spent (KSh)'][i]}
-            <input name={key} type={i>=4?'number':'text'} min="0" step="any" defaultValue={project[key]}/>
-          </label>)}
+        <label className="field">Location<input name="location" defaultValue={project.location}/></label>
       </div>}
       {project && <p className="small muted">Changing progress replaces the displayed percentage. Previous project manager updates stay in the history.</p>}
+      {project && <FactFields rows={facts} change={setFacts}/>}
       <h2>Article body</h2>
       <p className="muted">Add paragraphs and photos in reading order. Use the arrows to move them. The first photo also appears in listings.</p>
       {blocks.map((block,i)=><div className="publication-block flow-tight" key={i}>

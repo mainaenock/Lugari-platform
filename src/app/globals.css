@@ -473,8 +473,16 @@ main:focus { outline: none; }
 .news-article strong { display: block; color: var(--primary); }
 .publication-text { white-space: pre-line; overflow-wrap: anywhere; }
 .project-facts, .article-comments { border-top: 1px solid var(--border); padding-top: 1rem; }
-.project-facts summary { cursor: pointer; font-weight: 700; color: var(--primary); }
-.project-facts dd { overflow-wrap: anywhere; }
+.project-links summary { cursor: pointer; font-weight: 700; color: var(--primary); }
+.fact-table { border: 1px solid var(--border); border-radius: .75rem; overflow: hidden; }
+.fact-table table { table-layout: fixed; line-height: 1.5; background: var(--surface); }
+.fact-table :is(th,td) { padding: .85rem clamp(.65rem, 3vw, 1.2rem); overflow-wrap: anywhere; }
+.fact-table th { width: 39%; color: var(--primary); border-right: 1px solid var(--border); }
+.fact-table tr:last-child > * { border-bottom: none; }
+.fact-inputs { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,3fr) auto; align-items: end; gap: .5rem; }
+.fact-inputs .quiet-button { padding: 0; width: 44px; min-height: 44px; }
+.fact-fields { min-width: 0; }
+.fact-fields .field input { width: 100%; padding-inline: .55rem; }
 .article-comments { max-width: 46rem; margin-inline: auto; }
 .article-comments h2 { display: flex; align-items: center; gap: .6rem; color: var(--primary); font-size: 1.65rem; }
 .article-comments article { padding-block: .8rem; border-top: 1px solid var(--border); }

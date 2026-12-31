@@ -7,7 +7,7 @@ import { ArticleComments } from './article-comments';
 import { Progress } from './accounts';
 import Link from '@/components/link';
 import { CalendarDays, MapPin } from 'lucide-react';
-import { money } from '@/lib/format';
+import { projectFacts } from '@/lib/project-facts';
 import { directories } from '@/lib/routes';
 import { baseUrl, tenant, wardName } from '@/lib/tenant';
 import type { Project, Resource } from '@/lib/types';
@@ -30,22 +30,24 @@ function ArticleBody({item}: {item:Resource}) {
 
 function ProjectFacts({project}:{project:Project}) {
   const place = project.location || wardName(project.ward);
+  const rows = projectFacts(project);
   return <>
     <section className="flow-tight">
       <h2><Translate>Project progress</Translate></h2>
       <Progress slug={project.slug} original={project.progress} updated={project.progressUpdated}/>
     </section>
-    <details className="project-facts flow">
-      <summary><Translate>Project details and funding</Translate></summary>
-      <dl className="grid two small">
-        <div><dt className="muted">Reference</dt><dd>{project.slug}</dd></div>
-        <div><dt className="muted">Implementing institution</dt><dd>{project.organization || 'Unavailable'}</dd></div>
-        <div><dt className="muted">Funding source</dt><dd>{project.funding || 'Unavailable'}</dd></div>
-        <div><dt className="muted">{project.estimatedCost !== undefined ? 'Published allocation' : 'Approved budget'}</dt><dd>{project.price === undefined ? 'Unavailable' : money(project.price)}</dd></div>
-        {project.estimatedCost !== undefined && <div><dt className="muted">Published estimated cost</dt><dd>{money(project.estimatedCost)}</dd></div>}
-        <div><dt className="muted">Recorded spending</dt><dd>{project.spent === undefined ? 'Unavailable' : money(project.spent)}</dd></div>
-        <div><dt className="muted">Financial year</dt><dd>{project.financialYear ?? 'Unavailable'}</dd></div>
-      </dl>
+    {rows.length>0 && <section className="project-facts flow">
+      <h2 id="project-facts-title"><Translate>Project details and funding</Translate></h2>
+      <div className="fact-table">
+        <table aria-labelledby="project-facts-title"><tbody>
+          {rows.map(({label,value},index)=><tr key={index}>
+            <th scope="row"><Translate>{label}</Translate></th><td>{value}</td>
+          </tr>)}
+        </tbody></table>
+      </div>
+    </section>}
+    <details className="project-links flow-tight small">
+      <summary><Translate>Project links and corrections</Translate></summary>
       {place && <a className="text-link" href={'https://www.openstreetmap.org/search?query=' + encodeURIComponent(place + ', ' + tenant.county + ', Kenya')}>Find on OpenStreetMap</a>}
       <p><Link className="text-link" href={'/corrections/?subject=' + encodeURIComponent(project.title)}>Report incorrect information</Link></p>
       <details><summary>Submit a project observation</summary>
