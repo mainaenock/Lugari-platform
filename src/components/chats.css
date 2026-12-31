@@ -121,7 +121,9 @@ body:has(.chats) .cookie-banner .wrap{padding-block:8px;font-size:.76rem}
 .chat-attachment button{position:absolute;right:-10px;top:-4px;background:var(--night);color:white;width:28px;height:28px;display:grid;place-items:center;border-radius:50%}
 .chat-gifs img,.chat-sticker img,.chat-attachment img{display:block;width:100%;height:auto;aspect-ratio:1}
 .chat-compose{max-height:68dvh;overflow:auto}
-.chat-input textarea{min-width:0}
+.chat-input textarea{min-width:0;caret-color:var(--primary)}
+.chat-input textarea:focus{outline:none;background:color-mix(in srgb,var(--primary) 6%,var(--secondary))}
+@media (forced-colors:active){.chat-input textarea:focus{outline:2px solid Highlight;outline-offset:-2px}}
 @media(max-width:480px){
   .chat-input{gap:4px}
   .chat-input textarea{padding-inline:12px}

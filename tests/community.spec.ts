@@ -23,6 +23,10 @@ test('two residents share a discussion, like, reply and report from separate bro
   await page.goto('/community/?ward=mautuma');
   await page.getByRole('button', { name: 'New post' }).click();
   await register(page, 'Test Neighbour');
+  const composer = page.getByLabel('Your post');
+  await composer.click();
+  await expect(composer).toHaveCSS('outline-style', 'none');
+  await expect(composer).toHaveCSS('caret-color', 'rgb(16, 83, 64)');
   await page.getByLabel('Your post').fill('Which day is market day in Mautuma?');
   await page.getByRole('button', { name: 'Send message' }).click();
   const message = page.locator('.message-copy').filter({hasText:'Which day is market day in Mautuma?'});

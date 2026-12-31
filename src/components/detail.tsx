@@ -18,7 +18,13 @@ export function ResourceDetail({ item }: { item: Resource }) {
   const project = item.kind === 'projects' ? item as Project : undefined;
   const cover = project ? item.image : undefined;
   const photos = [cover ? undefined : item.image, ...(item.gallery || [])].filter(media => media !== undefined);
-  const related = catalog.list(item.kind, item.ward).filter(record => record.slug !== item.slug).slice(0, 3);
+  const compact = item.kind === 'news' || item.kind === 'projects';
+  const candidates = catalog.list(item.kind, compact ? undefined : item.ward).filter(record => record.slug !== item.slug);
+  if (compact) {
+    const priority = (record: Resource) => (item.ward && record.ward === item.ward ? 2 : 0) + Number(!!record.image);
+    candidates.sort((a, b) => priority(b) - priority(a));
+  }
+  const related = candidates.slice(0, compact ? 6 : 3);
   return <>
     <PageHeading title={item.title} intro={item.summary} parent={{ label: directories[item.kind].title, href: '/' + item.kind + '/' }}>
       {(item.kind === 'news' || item.kind === 'alerts') && <>
@@ -87,7 +93,19 @@ export function ResourceDetail({ item }: { item: Resource }) {
         </aside>
       </div>
       {project && <IntakeForm bucket="project observation" subject={item.title} label="Submit a project observation" includeWard={false} />}
-      {related.length > 0 && <section><SectionHeading title={'Related ' + item.kind.replaceAll('-', ' ')} /><ResourceGrid items={related} /></section>}
+      {related.length > 0 && (compact ?
+        <section className="recommendations" aria-labelledby="related-heading">
+          <h2 id="related-heading"><Translate>{project ? 'More projects' : 'More news'}</Translate></h2>
+          <div className="recommendation-row">
+            {related.map(record => <Link key={record.slug} className="recommendation" href={resourceUrl(record)}>
+              {record.image && <LocalImage media={record.image} />}
+              <h3><Translate>{record.title}</Translate></h3>
+              <small>{project && record.status ? <Translate>{record.status}</Translate> :
+                record.date ? <LocalDate value={record.date} /> : <Translate>{record.category}</Translate>}</small>
+            </Link>)}
+          </div>
+        </section> :
+        <section><SectionHeading title={'Related ' + item.kind.replaceAll('-', ' ')} /><ResourceGrid items={related} /></section>)}
     </div>
   </>;
 }

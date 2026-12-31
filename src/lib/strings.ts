@@ -264,6 +264,8 @@ const swahili: Record<string, string> = {
   'Timeline and updates': 'Hatua na taarifa',
   'Project photos': 'Picha za mradi',
   'Related news': 'Habari zinazohusiana',
+  'More news': 'Habari zaidi',
+  'More projects': 'Miradi zaidi',
   'Source and attribution': 'Chanzo cha taarifa',
   'Project progress': 'Maendeleo ya mradi',
   'How to apply': 'Jinsi ya kutuma ombi',
