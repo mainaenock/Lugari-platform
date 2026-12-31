@@ -1,3 +1,8 @@
+'use client';
+
+import { useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { articleBlocks, usePublications } from '@/services/publications';
 import { Progress } from './accounts';
 import Link from '@/components/link';
 import { CalendarDays, MapPin } from 'lucide-react';
@@ -5,49 +10,65 @@ import { formatDate, money } from '@/lib/format';
 import { directories } from '@/lib/routes';
 import { baseUrl, tenant, wardName } from '@/lib/tenant';
 import type { Project, Resource } from '@/lib/types';
-import { catalog, resourceUrl } from '@/services/catalog';
+import { resourceUrl, type Catalog } from '@/services/catalog';
 import { ArticleActions, DetailActions, IntakeForm } from './engagement';
 import { MapPanel, PageHeading, ResourceGrid, SectionHeading, SourceLabel, TrustBadge } from './content';
 import { ReadAloud } from './read-aloud';
 import { BackLink, DeadlineTag, LocalDate, LocalImage, Translate } from './preferences';
 
-function NewsArticle({ item }: { item: Resource }) {
-  const path = resourceUrl(item);
-  const details = item.details ?? [];
-  const gallery = item.gallery ?? [];
+function ArticleBody({item}: {item:Resource}) {
   function photo(media: NonNullable<Resource['image']>) {
     return <figure key={media.src}>
       <LocalImage media={media} mode="gallery" />
       <figcaption className="small muted">{media.alt}{media.caption && ' · ' + media.caption}</figcaption>
     </figure>;
   }
+  return <>{articleBlocks(item).map((block,index) => 'photo' in block ? photo(block.photo) :
+    <p className="publication-text" key={index}>{block.heading && <strong><Translate>{block.heading}</Translate></strong>}<Translate>{block.text}</Translate></p>)}</>;
+}
+
+function NewsArticle({ item }: { item: Resource }) {
+  const path = resourceUrl(item);
+  const details = item.details ?? [];
   return <article className="news-article">
     <BackLink parent={{ label: directories.news.title, href: '/news/' }} />
     <h1><Translate>{item.title}</Translate></h1>
     <div className="rsrc-meta">
       <SourceLabel source={item.source} date={item.date} />
       <Translate>{item.trust}</Translate>
-      <ReadAloud paragraphs={[item.title, item.summary, ...details.flatMap(detail => [detail.heading, detail.text])]} />
+      <ReadAloud paragraphs={[item.title, item.summary, ...details.flatMap(detail => [detail.heading, detail.text].filter(Boolean))]} />
     </div>
     <p className="lead"><Translate>{item.summary}</Translate></p>
-    {item.image && photo(item.image)}
-    {details.map(({ heading, text }, index) => <div key={heading}>
-      <p><strong><Translate>{heading}</Translate></strong> <Translate>{text}</Translate></p>
-      {gallery[index] && photo(gallery[index])}
-    </div>)}
-    {gallery.slice(details.length).map(photo)}
+    <ArticleBody item={item} />
     {item.slug === 'get-to-know-your-lugari-ward' && <Link className="text-link" href="/wards/"><Translate>Select your ward</Translate></Link>}
     {item.slug === 'finding-lugari-bursary-information' && <Link className="text-link" href="/education/"><Translate>Bursary forms</Translate></Link>}
     <ArticleActions href={path} shareUrl={new URL(path, baseUrl).href} title={item.title} />
   </article>;
 }
 
+export function PublishedPage() {
+  const params = useSearchParams();
+  const {catalog,status} = usePublications(true,params.get('id') ?? '');
+  const item = catalog.find(params.get('kind') ?? '',params.get('id') ?? '');
+  if (!item?.blocks) return <p className="wrap section" role="status">{status === 'loading' ? 'Loading…' :
+    status === 'error' ? 'Unable to load this post. Check your connection and reload.' : 'Post not found.'}</p>;
+  return <Detail item={item} catalog={catalog} />;
+}
+
 export function ResourceDetail({ item }: { item: Resource }) {
+  const {catalog} = usePublications(item.kind === 'projects' || item.kind === 'news',item.slug);
+  return <Detail item={catalog.find(item.kind,item.slug) ?? item} catalog={catalog} />;
+}
+
+function Detail({item,catalog}: {item:Resource;catalog:Catalog}) {
+  useEffect(() => {
+    if (item.revision) document.title = item.title + ' | The Lugarian';
+  }, [item]);
   const path = resourceUrl(item);
   const ward = wardName(item.ward);
   const place = item.location || ward;
   const project = item.kind === 'projects' ? item as Project : undefined;
-  const cover = project ? item.image : undefined;
+  const cover = project && !item.blocks ? item.image : undefined;
   const photos = [cover ? undefined : item.image, ...(item.gallery || [])].filter(media => media !== undefined);
   const compact = item.kind === 'news' || item.kind === 'projects';
   const candidates = catalog.list(item.kind, compact ? undefined : item.ward).filter(record => record.slug !== item.slug);
@@ -71,12 +92,13 @@ export function ResourceDetail({ item }: { item: Resource }) {
     <div className="wrap section flow">
       {news ? <NewsArticle item={item} /> : <div className="content-grid">
         <div className="flow">
+          {project && item.blocks && <div className="news-article"><ArticleBody item={item} /></div>}
           {cover && <figure className="detail-cover flow-tight">
             <LocalImage media={cover} mode="gallery" />
             <figcaption className="small muted">{cover.alt}. {cover.caption}</figcaption>
           </figure>}
           {project && <section className="panel flow"><h2><Translate>Project progress</Translate></h2>
-            <Progress key={project.slug} slug={project.slug} original={project.progress}/>
+            <Progress key={project.slug} slug={project.slug} original={project.progress} updated={project.progressUpdated}/>
             <dl className="grid two small">
               <div><dt className="muted">Reference</dt><dd>{project.slug}</dd></div>
               <div><dt className="muted">Implementing institution</dt><dd>{project.organization || 'Unavailable'}</dd></div>
@@ -87,12 +109,12 @@ export function ResourceDetail({ item }: { item: Resource }) {
               <div><dt className="muted">Financial year</dt><dd>{project.financialYear ?? 'Unavailable'}</dd></div>
             </dl>
           </section>}
-          {(project || item.details?.length) && <section className="panel flow"><h2><Translate>{project ? 'Timeline and updates' : 'Details'}</Translate></h2>
+          {!item.blocks && (project || item.details?.length) && <section className="panel flow"><h2><Translate>{project ? 'Timeline and updates' : 'Details'}</Translate></h2>
             <ol className="timeline">
               {(item.details || [{ heading: formatDate(item.date), text: item.summary }]).map(detail => <li key={detail.heading}><h3><Translate>{detail.heading}</Translate></h3><p><Translate>{detail.text}</Translate></p></li>)}
             </ol>
           </section>}
-          {photos.length > 0 && <section className="panel flow"><h2><Translate>{project ? 'Project photos' : 'Photos'}</Translate></h2>
+          {!item.blocks && photos.length > 0 && <section className="panel flow"><h2><Translate>{project ? 'Project photos' : 'Photos'}</Translate></h2>
             <div className={'grid ' + (photos.length === 1 ? 'single' : 'two')}>{photos.map(media => <figure className="flow-tight" key={media.src}>
               <LocalImage mode="gallery" media={media} /><figcaption className="small muted">{media.alt}. {media.caption}</figcaption></figure>)}</div>
           </section>}

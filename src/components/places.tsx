@@ -1,3 +1,6 @@
+'use client';
+
+import { usePublications } from '@/services/publications';
 import Link from '@/components/link';
 import { ArrowRight, ChevronDown, ChevronRight } from 'lucide-react';
 import { MapPanel, PageHeading } from './content';
@@ -5,7 +8,7 @@ import { LocalDate, LocalImage, BackLink, Translate, WardChoice } from './prefer
 import { LatestAnnouncement } from './latest-announcement';
 import { LocalAnnouncements } from './editors';
 import { SectionTabs, type Topic } from './section-tabs';
-import { catalog, resourceUrl, wardLinks } from '@/services/catalog';
+import { resourceUrl, wardLinks } from '@/services/catalog';
 import { constituencySource, tenant, wardStatisticsSource, type Ward } from '@/lib/tenant';
 import type { Resource, ResourceKind } from '@/lib/types';
 
@@ -64,6 +67,7 @@ function WardServices({ slug }: { slug: string }) {
 }
 
 export function WardPage({ ward }: { ward: Ward }) {
+  const {catalog} = usePublications();
   const items = catalog.list(undefined, ward.slug);
   const news = catalog.list('news').filter(item => item.ward === ward.slug || !item.ward)
     .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));

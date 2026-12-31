@@ -1,3 +1,6 @@
+'use client';
+
+import { usePublications } from '@/services/publications';
 import Link from '@/components/link';
 import type { ReactNode } from 'react';
 import { BriefcaseBusiness, ChevronRight, GraduationCap, HandHelping, Landmark, Radio, Sprout, Store, Users, WifiOff } from 'lucide-react';
@@ -7,7 +10,7 @@ import { groups, newsLinks, projectLinks } from '@/lib/navigation';
 import { Translate } from './preferences';
 import { tenant, constituencySource, countySource } from '@/lib/tenant';
 import { directories, isDirectory, publicPages } from '@/lib/routes';
-import { catalog } from '@/services/catalog';
+import { catalog, resourceUrl } from '@/services/catalog';
 import { references, officialBursary } from '@/data/resources';
 import { money } from '@/lib/format';
 import { AdInquiry, CorrectionIntake, IssueMetrics, UssdSimulator } from '@/components/utilities';
@@ -103,6 +106,7 @@ function Agriculture() {
 }
 
 function Ledger({ all = false }: { all?: boolean }) {
+  const {catalog} = usePublications();
   const projects = catalog.list('projects').filter(item => item.trust !== 'Demo data');
   const total = catalog.list();
   const categories = [...new Set(projects.map(item => item.category))];
@@ -128,7 +132,7 @@ function Ledger({ all = false }: { all?: boolean }) {
       <h2>Published allocations</h2>
       <div className="data-table"><table><caption>Historical figures from the source listed on each project</caption>
         <thead><tr><th scope="col">Project</th><th scope="col">Allocation</th></tr></thead>
-        <tbody>{projects.filter(item => item.price !== undefined).map(item => <tr key={item.slug}><th scope="row"><Link className="text-link" href={'/projects/' + item.slug + '/'}>{item.title}</Link></th><td>{money(item.price!)}</td></tr>)}</tbody>
+        <tbody>{projects.filter(item => item.price !== undefined).map(item => <tr key={item.slug}><th scope="row"><Link className="text-link" href={resourceUrl(item)}>{item.title}</Link></th><td>{money(item.price!)}</td></tr>)}</tbody>
       </table></div>
     </section>
     {all && <div className="grid two"><BarChart name="Directory coverage" rows={(['schools', 'opportunities', 'businesses', 'events'] as const).map(kind => [directories[kind].title, total.filter(item => item.kind === kind).length])} />{panel('Community reports', 'See report counts from this browser.', 'Open community issues', '/community/issues/')}</div>}
@@ -148,7 +152,13 @@ function Leadership({ profile = false }: { profile?: boolean }) {
   ]}</div>;
 }
 
+function SportsCoverage() {
+  const {catalog} = usePublications();
+  return <ResourceGrid items={catalog.list('news').filter(item => item.category === 'Sports')} />;
+}
+
 function Community({ sports = false }: { sports?: boolean }) {
+  const {catalog} = usePublications();
   const stories = catalog.list('news').filter(item => !sports || item.category === 'Sports');
   return <>
     <section><SectionHeading title={sports ? 'Lugari sports archive' : 'Local stories'} href="/news/" link="All updates" /><ResourceGrid items={stories} /></section>
@@ -196,7 +206,7 @@ function ExtraContent({ path }: { path: string }): ReactNode {
     case 'sources': return <DataSources />;
     case 'privacy': return <PrivacyCenter />;
     case 'reports/state-of-lugari': return <AnnualReport />;
-    case 'live': return <><div className="panel flow"><Radio size={26}/><h2>No live broadcast now</h2><p>See the public calendar for sessions and meeting times.</p><Link className="btn" href="/events/">Open events</Link></div><SectionHeading title="Previous community coverage" /><ResourceGrid items={catalog.list('news').filter(item => item.category === 'Sports')} /></>;
+    case 'live': return <><div className="panel flow"><Radio size={26}/><h2>No live broadcast now</h2><p>See the public calendar for sessions and meeting times.</p><Link className="btn" href="/events/">Open events</Link></div><SectionHeading title="Previous community coverage" /><SportsCoverage /></>;
     case 'offline': return <div className="panel flow"><WifiOff size={28} /><h2>Check your connection</h2><Link className="btn" href="/">Try the homepage</Link></div>;
     case 'sign-in': return <SignIn />;
     case 'register': return <SignIn registration />;

@@ -169,3 +169,13 @@ body:has(.owner){padding-bottom:0}
   .oa-review .split{flex-wrap:wrap}
 }
 @media(max-width:380px){.oa-chat-filters{grid-template-columns:minmax(0,1fr)}}
+.publisher {max-width:850px;margin:auto;font-size:.95rem}
+.publisher fieldset {min-width:0;border:0;padding:0;margin:0}
+.publisher .split {flex-wrap:wrap;gap:.75rem}
+.publication-row {display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-block:1rem;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.publication-block {padding:1rem;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.publication-block .picture {max-width:28rem;margin-inline:auto}
+.publication-block button {display:grid;place-items:center;width:44px;height:44px;color:var(--primary);background:var(--secondary);border:0;border-radius:8px}
+.photo-picker {position:relative;overflow:hidden}
+.photo-picker input {position:absolute;inset:0;opacity:0;cursor:pointer}
+.photo-picker:focus-within {outline:2px solid var(--focus)}

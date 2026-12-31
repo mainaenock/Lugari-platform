@@ -3,6 +3,7 @@ import { enqueue, initializeDirectory } from './directory.ts';
 import { invite } from './owner-invite.ts';
 import { compare, hash } from 'bcryptjs';
 import { projects } from '../src/data/projects.ts';
+import { publication, uploadPhoto } from './publications.ts';
 // A constituency has one shared feed, resident directory and moderation queue.
 // Both the Worker and the local preview call these synchronous SQLite operations.
 export type Query = <T>(statement: string, ...args: (string | number | null)[]) => T[];
@@ -17,6 +18,7 @@ const wards = ['lumakanda', 'lugari', 'mautuma', 'chekalini', 'chevaywa', 'lwand
 const day = 86400000;
 
 export function initialize(sql: Query) {
+  sql('CREATE TABLE IF NOT EXISTS publications(kind TEXT, slug TEXT, revision INTEGER, content TEXT NOT NULL, PRIMARY KEY(kind,slug))');
   sql('CREATE TABLE IF NOT EXISTS residents(id INTEGER PRIMARY KEY, name TEXT NOT NULL, key TEXT UNIQUE NOT NULL, staff INTEGER NOT NULL DEFAULT 0)');
   sql('CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, resident INTEGER REFERENCES residents, expires INTEGER)');
   sql('CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires)');
@@ -196,7 +198,8 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
     WHERE s.token<>'' AND s.token=? AND s.expires>? AND (a.resident IS NOT NULL OR
       (r.id=1 AND EXISTS(SELECT 1 FROM owner)))`, session, now);
   const project = clean(data.project);
-  const validProject = projects.some(item => item.slug === project);
+  const validProject = projects.some(item => item.slug === project) ||
+    !!(project && sql("SELECT 1 FROM publications WHERE kind='projects' AND slug=?",project).length);
   const account = () => {
     if (!user) return null;
     const assigned = sql<{project:string}>('SELECT project FROM assignments WHERE resident=?', user.id).map(row => row.project);
@@ -216,6 +219,24 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
 
   if (!write) {
     const view = clean(data.view);
+    if (view === 'publications') {
+      if (data.editor && !user?.admin) return fail(403,'Super admin access required.');
+      const before = positive(data.before) || Number.MAX_SAFE_INTEGER;
+      const rows = sql<{id:number;revision:number;content:string}>(
+        'SELECT rowid AS id,revision,content FROM publications WHERE rowid < ? ORDER BY rowid DESC LIMIT 25',before);
+      const items = rows.map(row => {
+        const item = JSON.parse(row.content);
+        // Listings only need thumbnails. Include the full text for the open article or owner editor.
+        if (item.slug !== data.slug && !data.editor) {
+          const photos = item.blocks.flatMap((block:{photo?:object}) => block.photo ? [block.photo] : []);
+          item.image = photos[0];
+          item.gallery = photos.slice(1,2);
+          delete item.blocks;
+        }
+        return {...item,revision:row.revision};
+      });
+      return ok({items,next:rows.length === 25 ? rows[24].id : undefined});
+    }
     if (view === 'owner') return ok({admin:!!user?.admin, privateSetup:!localSetup, setup:!sql('SELECT 1 FROM owner').length});
     if (view === 'account') return ok({account:account()});
     if (view === 'progress') return ok({updates:sql(`SELECT p.id,project,percent,note,created,r.name FROM progress p
@@ -331,6 +352,25 @@ export function handle(sql: Query, command: Command, setupCode: string, localSet
     return ok();
   }
   if (!user) return fail(401, 'Sign in to take part.');
+  if (action === 'publish-record') {
+    if (!user.admin) return fail(403,'Super admin access required.');
+    const parsed = publication.safeParse(data.item);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      return fail(400, 'Check ' + issue.path.join(' ') + '. ' + issue.message);
+    }
+    const item = parsed.data;
+    if (item.ward && !wards.includes(item.ward)) return fail(400,'Choose a ward.');
+    const [previous] = sql<{revision:number;content:string}>('SELECT revision,content FROM publications WHERE kind=? AND slug=?', item.kind,item.slug);
+    if ((previous?.revision ?? 0) !== data.revision) return fail(409,'This record changed. Reload and review the latest version before publishing.');
+    const revision = Math.max(now, (previous?.revision ?? 0) + 1);
+    const original = previous ? JSON.parse(previous.content) : projects.find(p=>p.slug===item.slug);
+    const progressUpdated = item.kind !== 'projects' ? undefined :
+      original?.progress !== item.progress ? revision : original?.progressUpdated;
+    sql('INSERT OR REPLACE INTO publications VALUES(?,?,?,?)', item.kind,item.slug,revision,JSON.stringify({...item,progressUpdated}));
+    log(user.id,'Published ' + item.kind + '/' + item.slug);
+    return ok({revision});
+  }
   if (limited('activity:' + user.id, 60, 60000)) return fail(429, 'Please wait a minute and try again.');
   if (action === 'profile') {
     if (user.admin) return fail(403,'Use a separate public account.');
@@ -479,13 +519,19 @@ async function digest(value: string) {
   return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))));
 }
 
-export async function communityAPI(request: Request, dispatch: (command: Command) => Result | Promise<Result>) {
+export async function communityAPI(request: Request, dispatch: (command: Command) => Result | Promise<Result>, store?: Parameters<typeof uploadPhoto>[1]) {
   const url = new URL(request.url);
   const headers = new Headers({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
   const write = request.method === 'POST';
   const reject = (status: number) => Response.json({ error: 'Invalid request.' }, { status, headers });
   let data: Payload;
   if (write) {
+    if (store && url.searchParams.has('photo') && request.headers.get('origin') === url.origin &&
+        request.headers.get('content-type')?.startsWith('multipart/form-data;')) {
+      const owner = await communityAPI(new Request(url.origin + '/api/community?view=owner', {headers:request.headers}), dispatch);
+      if (!(await owner.json() as {admin?:boolean}).admin) return reject(403);
+      return uploadPhoto(request, store);
+    }
     if (request.headers.get('origin') !== url.origin ||
         request.headers.get('content-type')?.split(';')[0] !== 'application/json' || !request.body) return reject(403);
     const reader = request.body.getReader();
@@ -495,13 +541,15 @@ export async function communityAPI(request: Request, dispatch: (command: Command
       const { done, value } = await reader.read();
       if (done) break;
       body += decoder.decode(value, { stream: true });
-      if (body.length > 10000) return reject(413);
+      if (body.length > (url.searchParams.has('publish') ? 120000 : 10000)) return reject(413);
     }
     try { data = JSON.parse(body + decoder.decode()); } catch { return reject(400); }
+    if (body.length > 10000 && data?.action !== 'publish-record') return reject(413);
     if (!data || typeof data !== 'object' || Array.isArray(data) ||
         typeof data.action !== 'string' || data.action !== clean(data.action)) return reject(400);
   } else if (request.method === 'GET') {
     data = { project:url.searchParams.get('project'), category:url.searchParams.get('category'), view: url.searchParams.get('view'), ward: url.searchParams.get('ward'),
+      slug:url.searchParams.get('slug'), editor:url.searchParams.has('editor'),
       before: Number(url.searchParams.get('before')), id: Number(url.searchParams.get('id')) };
   } else return reject(405);
 

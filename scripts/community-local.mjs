@@ -1,9 +1,10 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { Readable } from 'node:stream';
+import { readFile, writeFile } from 'node:fs/promises';
 import { communityAPI, handle, initialize } from '../workers/board.ts';
 
-mkdirSync('.wrangler/local', { recursive: true });
+mkdirSync('.wrangler/local/media', { recursive: true });
 const db = new DatabaseSync(process.env.LUGARI_TEST_DB === 'memory' ? ':memory:' : '.wrangler/local/community.sqlite');
 const query = (statement, ...args) => db.prepare(statement).all(...args);
 db.exec('BEGIN IMMEDIATE');
@@ -23,6 +24,11 @@ if (process.env.LUGARI_TEST_DB === 'memory' && process.env.TEST_STAFF_CODE) {
 
 export async function localCommunity(req, res) {
   try {
+    if (/^\/media\/post-[a-f0-9-]+-(480|960)\.webp$/.test(req.url)) {
+      const file = await readFile('.wrangler/local' + req.url).catch(() => null);
+      res.writeHead(file ? 200 : 404, {'Content-Type':'image/webp'}).end(file);
+      return;
+    }
     const request = new Request('http://' + req.headers.host + req.url, {
       method: req.method, headers: { ...req.headers, 'CF-Connecting-IP': req.socket.remoteAddress },
       ...(req.method === 'POST' ? { body: Readable.toWeb(req), duplex: 'half' } : {}),
@@ -41,7 +47,7 @@ export async function localCommunity(req, res) {
         db.exec('ROLLBACK');
         throw error;
       }
-    });
+    }, (key, bytes) => writeFile('.wrangler/local/' + key, bytes));
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(await response.text());
   } catch (error) {

@@ -70,7 +70,8 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/api/community') {
       const board = env.COMMUNITY.getByName('lugari');
-      return communityAPI(request, command => board.run(command));
+      return communityAPI(request, command => board.run(command), (key, bytes) =>
+        env.MEDIA.put(key, bytes, {httpMetadata:{contentType:'image/webp'}}));
     }
     if (!url.pathname.startsWith('/media/')) return env.ASSETS.fetch(request);
     if (request.method !== 'GET' && request.method !== 'HEAD') {

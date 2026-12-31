@@ -7,7 +7,8 @@ import { SearchBar, ShortcutLinks } from '@/components/layout';
 import { LocalDate, LocalImage, Translate, WardPicker } from '@/components/preferences';
 import { LatestAnnouncement } from './latest-announcement';
 import { LocalAnnouncements } from '@/components/editors';
-import { catalog, resourceUrl } from '@/services/catalog';
+import { resourceUrl } from '@/services/catalog';
+import { usePublications } from '@/services/publications';
 import { useSimulation } from '@/services/local';
 import { tenant, wardName } from '@/lib/tenant';
 import type { Resource } from '@/lib/types';
@@ -96,6 +97,7 @@ function Headlines({ slides }: { slides: Resource[] }) {
 }
 
 export default function Home() {
+  const { catalog } = usePublications();
   const { ward } = useSimulation().preferences;
   const stories = catalog.list('news').filter(item => item.trust !== 'Demo data')
     .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));

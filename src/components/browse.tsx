@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from '@/components/link';
 import { catalog, resourceSearchText } from '@/services/catalog';
+import { usePublications } from '@/services/publications';
 import { directories } from '@/lib/routes';
 import { tenant, wardName } from '@/lib/tenant';
 import { groups, newsLinks, projectLinks } from '@/lib/navigation';
@@ -25,6 +26,7 @@ function Directory({ kind, fixedCategory }: { kind: ResourceKind; fixedCategory?
   return <DirectoryFilters key={kind + ':' + params.toString()} kind={kind} fixedCategory={fixedCategory} startingCategory={params.get('category') ?? ''} startingWard={wardName(params.get('ward') ?? '') ?? ''} />;
 }
 function DirectoryFilters({ kind, fixedCategory, startingCategory, startingWard }: { kind: ResourceKind; fixedCategory?: string; startingCategory: string; startingWard: string }) {
+  const {catalog} = usePublications(kind === 'news' || kind === 'projects');
   const all = catalog.list(kind).filter(record => !fixedCategory || record.category === fixedCategory);
   const [filters, setFilters] = useState<Record<string, string>>({ Category: startingCategory, Ward: startingWard });
   const [limit, setLimit] = useState(pageSize);
@@ -131,6 +133,7 @@ export function SearchResults() {
   return <Suspense fallback={<div className="panel" role="status"><Translate>Loading search…</Translate></div>}><SearchContent /></Suspense>;
 }
 function SearchContent() {
+  const {catalog} = usePublications();
   const query = (useSearchParams().get('q') || '').trim().slice(0, 100);
   const { recent, preferences } = useSimulation();
   const results = catalog.search(query);

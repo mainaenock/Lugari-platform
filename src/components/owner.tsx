@@ -5,7 +5,9 @@ import dynamic from 'next/dynamic';
 import './owner.css';
 const OwnerChat=dynamic(()=>import('./owner-chat'),{loading:()=> <p role="status">Loading chat…</p>});
 import Link from './link';
-import { projects } from '@/data/projects';
+import { usePublications } from '@/services/publications';
+import { Newspaper } from 'lucide-react';
+const Publisher = dynamic(() => import('./publisher'));
 import { tenant, wardName } from '@/lib/tenant';
 import { send } from '@/services/community';
 import { ShieldCheck, Search, Users, ClipboardCheck, History, LayoutGrid, Megaphone, Flag, ExternalLink, LogOut, ArrowRight, MessageSquare, Menu, X, FolderKanban, UserRoundCheck, LockKeyhole } from 'lucide-react';
@@ -22,7 +24,6 @@ type Directory = {ownerEmail:string;trend?:Month[];types?:{kind:string;amount:nu
 const labels:Record<string,string>={resident:'Resident',business:'Resident · Business owner',employer:'Resident · Employer',business_employer:'Resident · Business owner · Employer',incomplete:'Profile incomplete'};
 const segments:Record<string,string>={resident:'Resident only',business:'Business owner only',employer:'Employer only',business_employer:'Business owner & employer',incomplete:'Profile incomplete'};
 const typeFilters={resident:'All residents',business:'Business owners',employer:'Employers',resident_only:segments.resident,business_only:segments.business,employer_only:segments.employer,business_employer:segments.business_employer,incomplete:segments.incomplete};
-const projectName=(slug:string)=>projects.find(p=>p.slug===slug)?.title || slug;
 const date=(time:number)=>time?new Date(time).toLocaleString('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'medium',timeStyle:'short'}):'No recorded sign-in';
 const errorText=(error:unknown)=>error instanceof Error && !(error instanceof TypeError)?error.message:'Check your connection and try again.';
 const initialFilters={group:'',search:'',ward:'',role:'',kind:'',offset:0};
@@ -121,6 +122,8 @@ function Dashboard({exit}:{exit:()=>void}) {
   const overview=tab==='Overview';
   const pages=[
     {name:'Overview',icon:LayoutGrid,description:'Monitor accounts, access requests and community activity.'},
+    {name:'News',icon:Newspaper,description:'Write stories, arrange photos and publish to the news page.'},
+    {name:'Projects',icon:FolderKanban,description:'Publish new projects or update existing records.'},
     {name:'People',icon:Users,description:'Find residents, manage roles and assign projects.'},
     {name:'Requests',icon:ClipboardCheck,description:'Verify MP and project access before approving a request.'},
     {name:'Chat',icon:MessageSquare,description:'Review public conversations and compare activity across wards and groups.'},
@@ -136,7 +139,7 @@ function Dashboard({exit}:{exit:()=>void}) {
         <button aria-current={tab==='Reports'?'page':undefined} onClick={()=>navigate('Reports')}><Flag/>Reports <b>{directory?.queues.reports}</b></button>
         <h3>Your website</h3>
         <Link href="/"><ExternalLink/>View website</Link>
-        <Link href="/projects/"><FolderKanban/>Projects</Link>
+        <Link href="/projects/"><ExternalLink/>View projects</Link>
       </nav>
       <button className="oa-out" disabled={busy} onClick={()=>act({action:'logout'})}><LogOut size={17}/>Sign out</button>
       <small><LockKeyhole size={13}/>Protected admin workspace</small>
@@ -156,7 +159,8 @@ function Dashboard({exit}:{exit:()=>void}) {
           {overview && <button className="btn" onClick={()=>navigate('Requests')}><ClipboardCheck size={17}/>Review requests</button>}
         </div>
         {error && <p role="alert" className="error">{error}</p>}
-        {tab==='Chat'||tab==='Reports'?<OwnerChat key={tab} reported={tab==='Reports'}
+        {tab==='News'||tab==='Projects'?<Publisher key={tab} kind={tab==='News'?'news':'projects'}/>:
+        tab==='Chat'||tab==='Reports'?<OwnerChat key={tab} reported={tab==='Reports'}
           person={id=>navigate('People',{search:'#'+id})} members={group=>navigate('People',{group})}
           updated={()=>refresh(n=>n+1)}/>:
         overview ? <>
@@ -200,6 +204,8 @@ function Dashboard({exit}:{exit:()=>void}) {
 
 type Decision = (values:Record<string,string|number>)=>Promise<void>;
 function Review({person:p,busy,act,close}:{person:Person;busy:boolean;act:Decision;close:()=>void}) {
+  const projects=usePublications().catalog.list('projects');
+  const projectName=(slug:string)=>projects.find(p=>p.slug===slug)?.title || slug;
   const [role,setRole]=useState(p.wanted||p.role);
   const [project,setProject]=useState(p.project||p.assigned?.split(',')[0]||'');
   const base={action:'access',id:p.resident,requested:p.requested||0};

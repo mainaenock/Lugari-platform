@@ -55,6 +55,16 @@ If Chrome is already installed, set `PLAYWRIGHT_BROWSER_CHANNEL=chrome` when run
 
 Use /superadmin/ to sign in with the designated email and a password of at least 10 characters. When the owner has not been created yet, the loopback preview allows initial setup directly. The public page requires a private invitation for initial setup.
 
+### Publishing news and projects
+
+1. Open **News** or **Projects** in the Super Admin workspace. Choose **New story**, **New project**, or find a title and select **Edit**.
+2. Fill in the summary, category, source and any project details. Use **Add text** for each paragraph you want to position separately. Use **Add photos** to upload JPEG, PNG or WebP files. Write a description for each photo and use the arrows to arrange the blocks. The first photo doubles as the listing thumbnail.
+3. Choose **Publish now** or **Publish changes**, then follow the public link to verify the result. Changes are unsaved until publication. Photo uploads get public URLs immediately, even if you cancel the edit. Keep the original files separately.
+
+Deploy the Worker and assets together once to enable publishing. Subsequent posts require no rebuild. Published records live in the constituency database and override matching built-in records by kind and slug. Existing links stay valid. New records use the shared `/read/` page with a stable identifier. The browser loads current content online, so static exports and social preview metadata alone do not reflect these edits.
+
+The editor generates two WebP sizes in the browser and stores them under `media/post-*` in R2. Local development and preview store them in `.wrangler/local/media/`. Preserve these files when maintaining the archive.
+
 On the owner's computer run `node scripts/owner-invite.mjs` to rotate the invitation. Deploy workers/owner-invite.ts with the Worker, then open .wrangler/local/open-owner-setup.html in a browser on that computer. Keep the launcher private. The invitation lasts 48 hours, works only on the designated Workers origin and cannot reset an existing owner. The browser clears the fragment before submitting the password. Only the verifier is committed. Owner sessions expire after eight hours.
 
 Public profiles cannot become the owner. Members request MP or Project access under My account. The owner verifies identity independently and approves or declines requests in the dashboard. Setting User removes all privileged access. MP can publish notices, moderate posts and review ads. Only approved Project accounts can update their assigned projects. Existing team and project grants require fresh review on migration.
@@ -80,7 +90,7 @@ The `lugari-platform` Worker uses `wrangler.jsonc` to serve the exported pages f
 
 The explicit assets configuration bypasses Wrangler’s framework detection and the OpenNext server build. To verify packaging locally, run `npm run build` followed by `npx wrangler deploy --dry-run`.
 
-Before deploying new or updated photos, regenerate the WebP variants with Pillow and upload them to R2:
+For archive photos added through the repository, regenerate the WebP variants with Pillow and upload them to R2. Super Admin uploads skip this step.
 
 ```sh
 python scripts/optimize-photos.py

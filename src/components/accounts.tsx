@@ -8,7 +8,8 @@ import { send, useText, type Fields } from '@/services/community';
 import { setPreference } from '@/services/local';
 import { tenant, wardName } from '@/lib/tenant';
 import { advertCategories, profileKind } from '@/lib/account-types';
-import { projects } from '@/data/projects';
+import { usePublications } from '@/services/publications';
+import { resourceUrl } from '@/services/catalog';
 
 type Ad = {id:number; title:string; body:string; ward:string; category:string; status:string; resident:number};
 type Account = {
@@ -18,7 +19,6 @@ type Account = {
   totals:{ward:string;total:number;opted:number}[];
 };
 const options = [['business','Business owner','businesses'],['employer','Employer','jobs']];
-const title = (slug:string) => projects.find(p=>p.slug===slug)?.title;
 const message = (err:unknown) => err instanceof Error && !(err instanceof TypeError) ? err.message : 'Check your connection and try again.';
 const fields = (event:FormEvent<HTMLFormElement>) => Object.fromEntries(new FormData(event.currentTarget)) as Record<string,string>;
 
@@ -164,6 +164,8 @@ export function Profile({account:a, smsOnly=false}:{account:Account; smsOnly?:bo
 }
 
 export function AccountTools({account:a,overview=false}:{account:Account;overview?:boolean}) {
+  const projects=usePublications().catalog.list('projects');
+  const title = (slug:string) => projects.find(p=>p.slug===slug)?.title;
   const t=useText();
   const categories=advertCategories(a.kind);
   const roles=options.filter(([, ,category])=>categories.includes(category)).map(([,label])=>t(label));
@@ -221,7 +223,7 @@ export function AccountTools({account:a,overview=false}:{account:Account;overvie
       <label className="field">Work completed (%)<input type="number" name="percent" min="0" max="100" required/></label>
       <label className="field">Public update<textarea name="note" maxLength={1200} required placeholder="What has been completed and what comes next?"/></label>
       <p className="small muted">Your public name and update will appear on the project page immediately.</p>
-      <div className="button-row"><button className="btn" disabled={busy}>Publish progress</button><Link className="text-link" href={'/projects/'+slug+'/'}>View public page</Link></div>
+      <div className="button-row"><button className="btn" disabled={busy}>Publish progress</button>{projects.filter(p=>p.slug===slug).map(p=><Link key={slug} className="text-link" href={resourceUrl(p)}>View public page</Link>)}</div>
     </form>)}
     {!!a.staff && <>
       <section className="panel flow"><h2>Ward contacts</h2><p className="small muted">Registration and SMS preferences only. Numbers have not been verified. Messaging is not active.</p>
@@ -272,7 +274,7 @@ export function AccountTools({account:a,overview=false}:{account:Account;overvie
 }
 
 type Update = {id:number; percent:number; note:string; created:number; name:string};
-export function Progress({slug,original}:{slug:string;original?:number}) {
+export function Progress({slug,original,updated=0}:{slug:string;original?:number;updated?:number}) {
   const [updates,setUpdates]=useState<Update[]>([]);
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
@@ -290,7 +292,7 @@ export function Progress({slug,original}:{slug:string;original?:number}) {
     const timer=setInterval(()=>{if(!document.hidden)void load();},60000);
     return ()=>{active=false;clearInterval(timer);window.removeEventListener('focus',load);};
   },[slug]);
-  const percent=updates[0]?.percent ?? original;
+  const percent=updates[0]?.created > updated ? updates[0].percent : original;
   return <>
     {failed && <p role="status">Unable to check for new project updates.</p>}
     {percent!==undefined ? <><strong>{percent}% complete</strong><progress className="w-full" value={percent} max={100} aria-label="Project progress"/></> : <p>Percentage progress is unavailable.</p>}

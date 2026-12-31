@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Link from '@/components/link';
-import { catalog, resourceUrl } from '@/services/catalog';
+import { resourceUrl } from '@/services/catalog';
+import { usePublications } from '@/services/publications';
 import { caseTrackerUrl, clearLocal, setPreference, toggleList, updateLocal, useSimulation } from '@/services/local';
 import { formatDate } from '@/lib/format';
 import { wardName } from '@/lib/tenant';
@@ -74,6 +75,7 @@ export function PrivacyCenter() {
   </div>;
 }
 export function ResidentView({ section }: { section: string }) {
+  const {catalog} = usePublications();
   const state = useSimulation();
   const ward = wardName(state.preferences.ward);
   const resources = catalog.list(undefined, state.preferences.ward || undefined);

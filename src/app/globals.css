@@ -471,6 +471,7 @@ main:focus { outline: none; }
 .news-article .quiet-button { background: transparent; border: none; padding: 0; color: var(--primary); }
 .news-article .lead { font-weight: 600; color: var(--foreground); }
 .news-article strong { display: block; color: var(--primary); }
+.publication-text { white-space: pre-line; overflow-wrap: anywhere; }
 .news-article .picture-gallery { aspect-ratio: auto; background: transparent; }
 .news-article .picture-gallery img { height: auto; max-height: 75vh; }
 .news-article figcaption { margin-top: .4rem; line-height: 1.45; }

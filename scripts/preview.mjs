@@ -12,7 +12,7 @@ function isFile(path) {
 }
 
 createServer((req, res) => {
-  if (req.url.split('?')[0] === '/api/community') return localCommunity(req, res);
+  if (req.url.split('?')[0] === '/api/community' || req.url.startsWith('/media/post-')) return localCommunity(req, res);
   if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405).end(); return; }
   let pathname;
   try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
