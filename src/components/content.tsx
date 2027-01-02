@@ -30,6 +30,24 @@ export function Metric({ value, label, detail }: { value: string | number; label
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return <div className="panel empty"><SearchX size={30} aria-hidden="true" /><h3><Translate>{title}</Translate></h3>{children}</div>;
 }
+export function StoryLineup({ items }: { items: Resource[] }) {
+  return <div className="project-lineup">
+    {items.map(item => {
+      const image = item.image ?? item.gallery?.[0];
+      return <Link key={item.slug} href={resourceUrl(item)}>
+        {image && <LocalImage media={image} />}
+        <div>
+          <p className="story-meta">
+            {wardName(item.ward) || <Translate>All Lugari</Translate>}
+            {item.date && <LocalDate value={item.date} />}
+          </p>
+          <h3><Translate>{item.title}</Translate></h3>
+        </div>
+      </Link>;
+    })}
+  </div>;
+}
+
 export function ResourceCard({ resource, image = true }: { resource: Resource; image?: boolean }) {
   const ward = wardName(resource.ward);
   return <article className="card">

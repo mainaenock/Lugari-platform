@@ -125,6 +125,19 @@ test('education, farming and related pages expose their own topics', async ({ pa
   await expect(related.getByRole('link', { name: 'Project records' })).toHaveAttribute('aria-current', 'page');
 });
 
+test('mobile news and projects use the Local projects photo and headline layout', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const path of ['/', '/news/', '/projects/']) {
+    await page.goto(path);
+    const row = page.locator('.project-lineup > a').first();
+    await expect(row).toHaveCSS('display', 'flex');
+    await expect(row.locator('.story-meta time')).toBeVisible();
+    const photo = await row.locator('img').boundingBox();
+    const title = await row.locator('h3').boundingBox();
+    expect(photo!.x + photo!.width).toBeLessThan(title!.x);
+  }
+});
+
 test('news can be read aloud in the selected language and stopped', async ({ page }) => {
   await page.addInitScript(() => {
     // Simulate the speech service so CI does not need an installed voice.
@@ -150,12 +163,17 @@ test('project filters, empty state and opportunity save', async ({ page }) => {
   await page.goto('/projects/');
   await dismissConsent(page);
   await page.getByRole('combobox', { name: /^Ward\b/ }).selectOption('Mautuma');
+  await page.getByRole('button', { name: 'Locations', exact: true }).click();
+  await expect(page.getByText('Explore project locations', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await expect(page.locator('.project-lineup .story-meta').first()).toContainText('Mautuma');
   await page.getByRole('combobox', { name: /^Category\b/ }).selectOption('Water');
   await expect(page.getByRole('heading', { name: 'No matches for these filters' })).toBeVisible();
   await page.getByRole('button', { name: 'Reset filters' }).click();
   await expect(page.getByRole('link', { name: 'Mavaka Comprehensive School Classrooms' })).toBeVisible();
   await page.getByRole('button', { name: 'Show more results' }).click();
-  await expect(page.getByRole('link', { name: 'Manyonyi Solar Water Project' })).toBeVisible();
+  await page.getByRole('link', { name: 'Manyonyi Solar Water Project' }).click();
+  await expect(page).toHaveURL(/\/projects\/manyonyi-solar-water-project\/$/);
 
   await page.goto('/jobs/');
   await expect(page.getByText('No listings published yet')).toBeVisible();

@@ -13,12 +13,15 @@ import { Translate } from './preferences';
 import { matches } from '@/lib/format';
 import type { Project, Resource, ResourceKind } from '@/lib/types';
 import { useSimulation } from '@/services/local';
-import { Empty, MapPanel, ResourceGrid } from './content';
+import { Empty, MapPanel, ResourceGrid, StoryLineup } from './content';
 import { SearchBar } from './layout';
 
 const pageSize = 9;
+const listingFor = (kind: ResourceKind) => kind === 'news' || kind === 'projects' ? StoryLineup : ResourceGrid;
+
 export function Browse({ kind, fixedCategory }: { kind: ResourceKind; fixedCategory?: string }) {
-  return <Suspense fallback={<ResourceGrid items={catalog.list(kind).filter(record => !fixedCategory || record.category === fixedCategory).slice(0, pageSize)} />}><Directory kind={kind} fixedCategory={fixedCategory} /></Suspense>;
+  const Results = listingFor(kind);
+  return <Suspense fallback={<Results items={catalog.list(kind).filter(record => !fixedCategory || record.category === fixedCategory).slice(0, pageSize)} />}><Directory kind={kind} fixedCategory={fixedCategory} /></Suspense>;
 }
 
 function Directory({ kind, fixedCategory }: { kind: ResourceKind; fixedCategory?: string }) {
@@ -27,6 +30,7 @@ function Directory({ kind, fixedCategory }: { kind: ResourceKind; fixedCategory?
 }
 function DirectoryFilters({ kind, fixedCategory, startingCategory, startingWard }: { kind: ResourceKind; fixedCategory?: string; startingCategory: string; startingWard: string }) {
   const {catalog} = usePublications(kind === 'news' || kind === 'projects');
+  const Results = listingFor(kind);
   const all = catalog.list(kind).filter(record => !fixedCategory || record.category === fixedCategory);
   const [filters, setFilters] = useState<Record<string, string>>({ Category: startingCategory, Ward: startingWard });
   const [limit, setLimit] = useState(pageSize);
@@ -82,7 +86,7 @@ function DirectoryFilters({ kind, fixedCategory, startingCategory, startingWard 
     </Empty>;
   }
   if ((kind === 'news' || kind === 'alerts') && all.length <= pageSize && !startingWard && !startingCategory) {
-    return <ResourceGrid items={filtered} />;
+    return <Results items={filtered} />;
   }
 
   return <div className="flow">
@@ -108,7 +112,7 @@ function DirectoryFilters({ kind, fixedCategory, startingCategory, startingWard 
     {filtered.length === 0 ? <Empty title="No matches for these filters"><button className="btn" onClick={clear}><Translate>Reset filters</Translate></button><Link className="text-link" href="/account/subscriptions/"><Translate>Set alert preferences</Translate></Link></Empty>
       : view === 'calendar' ? <div className="grid two">{[...new Set(filtered.map(item => item.date?.slice(0, 7) ?? 'Unscheduled'))].sort().map(month =>
         <div className="panel flow" key={month}><h3>{month === 'Unscheduled' ? month : new Intl.DateTimeFormat(preferences.language + '-KE', { month: 'long', year: 'numeric', timeZone: 'Africa/Nairobi' }).format(new Date(month))}</h3><ResourceGrid items={filtered.filter(item => item.date?.startsWith(month))} /></div>)}</div>
-      : <ResourceGrid items={filtered.slice(0, limit)} />}
+      : <Results items={filtered.slice(0, limit)} />}
     {view !== 'calendar' && filtered.length > limit && <button className="btn" onClick={() => setLimit(current => current + pageSize)}><Translate>Show more results</Translate></button>}
   </div>;
 }

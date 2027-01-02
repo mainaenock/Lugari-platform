@@ -10,7 +10,8 @@ import { LocalAnnouncements } from '@/components/editors';
 import { resourceUrl } from '@/services/catalog';
 import { usePublications } from '@/services/publications';
 import { useSimulation } from '@/services/local';
-import { tenant, wardName } from '@/lib/tenant';
+import { StoryLineup } from './content';
+import { tenant } from '@/lib/tenant';
 import type { Resource } from '@/lib/types';
 
 function Story({ story, lead = false }: { story: Resource; lead?: boolean }) {
@@ -150,17 +151,7 @@ export default function Home() {
           <h2><Translate>Local projects</Translate></h2>
           <Link className="text-link" href="/projects/"><Translate>All projects</Translate><ArrowRight size={19} /></Link>
         </div>
-        <div className="project-lineup">
-          {projects.sort(localFirst).slice(0, 3).map(project =>
-            <Link key={project.slug} href={resourceUrl(project)}>
-              {project.image && <LocalImage media={project.image} />}
-              <div>
-                <p className="story-meta">{wardName(project.ward)}{project.date && <LocalDate value={project.date} />}</p>
-                <h3>{project.title}</h3>
-              </div>
-            </Link>
-          )}
-        </div>
+        <StoryLineup items={projects.sort(localFirst).slice(0, 3)} />
       </section>
     </div>
   </>;
