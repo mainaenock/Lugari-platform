@@ -893,3 +893,24 @@ caption { text-align: left; color: var(--muted); padding-bottom: .65rem; }
 form.business h3 { padding-top: 1rem; border-top: 1px solid var(--border); }
 form.business p { font-size: .88rem; color: var(--muted); }
 .owner .business { max-width: 760px; }
+
+.project-tools { display:flex; align-items:center; gap:.55rem; flex-wrap:wrap; }
+.project-tools > .quiet-button:first-child { width:46px; padding:0; }
+.project-tools > input { flex:1; min-width:5rem; width:0; padding:.6rem; min-height:46px; background:var(--surface); color:var(--foreground); border:1px solid var(--border); border-radius:5px; }
+.project-tools > button span { background:var(--primary); color:var(--primary-foreground); border-radius:50%; width:1.4rem; line-height:1.4rem; font-size:.8rem; }
+html:has(.project-drawer[open]) { overflow:hidden; }
+.project-drawer { position:fixed; inset:0 0 0 auto; margin:0; width:min(88vw,27rem); height:100dvh; max-height:none; max-width:none; padding:0; border:0; background:var(--surface); color:var(--foreground); }
+.project-drawer[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr); }
+.project-drawer::backdrop { background:#071d1999; }
+.project-drawer h2 { font:inherit; font-weight:800; font-size:1.2rem; color:white; }
+.project-options { overflow:auto; overscroll-behavior:contain; padding:0 1rem; }
+.project-options fieldset { min-width:0; padding:1rem 0; border:0; border-bottom:1px solid var(--border); }
+.project-options legend { float:left; width:100%; margin-bottom:.65rem; font-weight:800; }
+.project-options .chip-row { clear:both; gap:.45rem; }
+.project-options .chip { min-height:44px; max-width:100%; overflow-wrap:anywhere; background:var(--secondary); border-color:transparent; }
+.project-options .chip[aria-pressed=true] { color:var(--primary-foreground); background:var(--primary); }
+.project-actions { display:grid; grid-template-columns:1fr 1fr; gap:.65rem; padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom)); border-top:1px solid var(--border); }
+@media (prefers-reduced-motion:no-preference) {
+  .project-drawer[open] { animation:project-slide .2s ease-out; }
+  @keyframes project-slide { from { transform:translateX(100%); } }
+}

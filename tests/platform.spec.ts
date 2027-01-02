@@ -79,7 +79,9 @@ test('large text, services and ward shortcuts work on a narrow phone', async ({ 
   await expect(page.getByRole('heading', { name: 'Development projects' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.getByRole('link', { name: 'View all', exact: true }).click();
-  await expect(page.getByRole('combobox', { name: /^Ward\b/ })).toHaveValue('Mautuma');
+  await page.getByRole('button', { name: /^Filters/ }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Mautuma', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
   await expect(navigation.getByRole('link', { name: 'My ward' })).toHaveAttribute('href', '/wards/mautuma/');
 });
 
@@ -159,15 +161,52 @@ test('news can be read aloud in the selected language and stopped', async ({ pag
   await expect(page.locator('body')).not.toHaveAttribute('data-reading');
 });
 
+test('project search and drawer on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/projects/');
+  await dismissConsent(page);
+  await page.getByRole('button', { name: 'Search projects' }).click();
+  await page.getByRole('searchbox', { name: 'Search projects' }).fill('Manyonyi');
+  await expect(page.locator('.project-lineup')).toContainText('Manyonyi');
+  await page.getByRole('button', { name: 'Search projects' }).click();
+  const open = page.getByRole('button', { name: /^Filters/ });
+  const drawer = page.getByRole('dialog', { name: 'Filters' });
+  const ward = drawer.getByRole('button', { name: 'Mautuma', exact: true });
+  await open.click();
+  await ward.click();
+  await drawer.getByRole('button', { name: 'Close' }).click();
+  await open.click();
+  await expect(ward).toHaveAttribute('aria-pressed', 'false');
+  await ward.click();
+  await drawer.getByRole('button', { name: 'Newest' }).click();
+  await expect(drawer.getByRole('button', { name: 'Apply' })).toBeInViewport();
+  expect(await drawer.locator('.project-options').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await drawer.getByRole('button', { name: 'Apply' }).click();
+  await expect(open).toContainText('2');
+  await open.click();
+  await drawer.getByRole('button', { name: 'Reset' }).click();
+  await drawer.getByRole('button', { name: 'Apply' }).click();
+  await expect(open).toHaveText('Filters');
+});
+
 test('project filters, empty state and opportunity save', async ({ page }) => {
   await page.goto('/projects/');
   await dismissConsent(page);
-  await page.getByRole('combobox', { name: /^Ward\b/ }).selectOption('Mautuma');
-  await page.getByRole('button', { name: 'Locations', exact: true }).click();
+  const open = page.getByRole('button', { name: /^Filters/ });
+  const drawer = page.getByRole('dialog', { name: 'Filters' });
+  const choose = (name: string) => drawer.getByRole('button', { name, exact: true }).click();
+  await open.click();
+  await choose('Mautuma');
+  await choose('Locations');
+  await choose('Apply');
   await expect(page.getByText('Explore project locations', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await open.click();
+  await choose('List');
+  await choose('Apply');
   await expect(page.locator('.project-lineup .story-meta').first()).toContainText('Mautuma');
-  await page.getByRole('combobox', { name: /^Category\b/ }).selectOption('Water');
+  await open.click();
+  await choose('Water');
+  await choose('Apply');
   await expect(page.getByRole('heading', { name: 'No matches for these filters' })).toBeVisible();
   await page.getByRole('button', { name: 'Reset filters' }).click();
   await expect(page.getByRole('link', { name: 'Mavaka Comprehensive School Classrooms' })).toBeVisible();

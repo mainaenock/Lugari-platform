@@ -1,7 +1,8 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 import Link from '@/components/link';
 import { catalog, resourceSearchText } from '@/services/catalog';
 import { usePublications } from '@/services/publications';
@@ -17,11 +18,12 @@ import { Empty, MapPanel, ResourceGrid, StoryLineup } from './content';
 import { SearchBar } from './layout';
 
 const pageSize = 9;
-const listingFor = (kind: ResourceKind) => kind === 'news' || kind === 'projects' ? StoryLineup : ResourceGrid;
+function DirectoryResults({ kind, items }: { kind: ResourceKind; items: Resource[] }) {
+  return kind === 'news' || kind === 'projects' ? <StoryLineup items={items} /> : <ResourceGrid items={items} />;
+}
 
 export function Browse({ kind, fixedCategory }: { kind: ResourceKind; fixedCategory?: string }) {
-  const Results = listingFor(kind);
-  return <Suspense fallback={<Results items={catalog.list(kind).filter(record => !fixedCategory || record.category === fixedCategory).slice(0, pageSize)} />}><Directory kind={kind} fixedCategory={fixedCategory} /></Suspense>;
+  return <Suspense fallback={<DirectoryResults kind={kind} items={catalog.list(kind).filter(record => !fixedCategory || record.category === fixedCategory).slice(0, pageSize)} />}><Directory kind={kind} fixedCategory={fixedCategory} /></Suspense>;
 }
 
 function Directory({ kind, fixedCategory }: { kind: ResourceKind; fixedCategory?: string }) {
@@ -30,7 +32,6 @@ function Directory({ kind, fixedCategory }: { kind: ResourceKind; fixedCategory?
 }
 function DirectoryFilters({ kind, fixedCategory, startingCategory, startingWard }: { kind: ResourceKind; fixedCategory?: string; startingCategory: string; startingWard: string }) {
   const {catalog} = usePublications(kind === 'news' || kind === 'projects');
-  const Results = listingFor(kind);
   const all = catalog.list(kind).filter(record => !fixedCategory || record.category === fixedCategory);
   const [filters, setFilters] = useState<Record<string, string>>({ Category: startingCategory, Ward: startingWard });
   const [limit, setLimit] = useState(pageSize);
@@ -86,11 +87,16 @@ function DirectoryFilters({ kind, fixedCategory, startingCategory, startingWard 
     </Empty>;
   }
   if ((kind === 'news' || kind === 'alerts') && all.length <= pageSize && !startingWard && !startingCategory) {
-    return <Results items={filtered} />;
+    return <DirectoryResults kind={kind} items={filtered} />;
   }
 
   return <div className="flow">
-    <div className="directory-search">
+    {kind === 'projects' ? <ProjectFilters options={options} filters={filters} search={value => set('Search', value)}
+      locations={view === 'map'} apply={(next, locations) => {
+        setFilters(next);
+        setLimit(pageSize);
+        setView(locations ? 'map' : 'list');
+      }} /> : <div className="directory-search">
       <div className="filters">
         <label className="field">{t('Search')}<input type="search" placeholder={t(directories[kind].title)} value={filters.Search || ''} onChange={event => set('Search', event.target.value)} /></label>
         {options.slice(0, primary).filter(option => option.label !== 'Ward' || startingWard || all.some(item => item.ward)).map(field)}
@@ -100,20 +106,94 @@ function DirectoryFilters({ kind, fixedCategory, startingCategory, startingWard 
         <summary>{t('More filters')}{active > 0 && ' (' + active + ')'}</summary>
         <div className="filters">{advanced.map(field)}</div>
       </details>}
-    </div>
+    </div>}
     <div className="split result-toolbar"><p role="status"><strong>{filtered.length}</strong> {t(filtered.length === 1 ? 'result' : 'results')}</p><div className="button-row">
-      {(kind === 'projects' || kind === 'events') && <><button type="button" className="chip" aria-pressed={view === 'list'} onClick={() => setView('list')}><Translate>List</Translate></button>
-        {kind === 'projects' && !preferences.saver && <button type="button" className="chip" aria-pressed={view === 'map'} onClick={() => setView('map')}><Translate>Locations</Translate></button>}
-        {kind === 'events' && <button type="button" className="chip" aria-pressed={view === 'calendar'} onClick={() => setView('calendar')}><Translate>Calendar</Translate></button>}
+      {kind === 'events' && <><button type="button" className="chip" aria-pressed={view === 'list'} onClick={() => setView('list')}><Translate>List</Translate></button>
+        <button type="button" className="chip" aria-pressed={view === 'calendar'} onClick={() => setView('calendar')}><Translate>Calendar</Translate></button>
       </>}
-      {Object.values(filters).some(Boolean) && <button className="quiet-button" onClick={clear}><Translate>Clear filters</Translate></button>}
+      {kind !== 'projects' && Object.values(filters).some(Boolean) && <button className="quiet-button" onClick={clear}><Translate>Clear filters</Translate></button>}
     </div></div>
     {view === 'map' && !preferences.saver && filtered.length > 0 && <MapPanel query={(filters.Ward || tenant.shortName) + ', ' + tenant.county} title="Explore project locations" />}
     {filtered.length === 0 ? <Empty title="No matches for these filters"><button className="btn" onClick={clear}><Translate>Reset filters</Translate></button><Link className="text-link" href="/account/subscriptions/"><Translate>Set alert preferences</Translate></Link></Empty>
       : view === 'calendar' ? <div className="grid two">{[...new Set(filtered.map(item => item.date?.slice(0, 7) ?? 'Unscheduled'))].sort().map(month =>
         <div className="panel flow" key={month}><h3>{month === 'Unscheduled' ? month : new Intl.DateTimeFormat(preferences.language + '-KE', { month: 'long', year: 'numeric', timeZone: 'Africa/Nairobi' }).format(new Date(month))}</h3><ResourceGrid items={filtered.filter(item => item.date?.startsWith(month))} /></div>)}</div>
-      : <Results items={filtered.slice(0, limit)} />}
+      : <DirectoryResults kind={kind} items={filtered.slice(0, limit)} />}
     {view !== 'calendar' && filtered.length > limit && <button className="btn" onClick={() => setLimit(current => current + pageSize)}><Translate>Show more results</Translate></button>}
+  </div>;
+}
+
+type Selections = Record<string, string>;
+
+function ProjectFilters({ options, filters, search, locations, apply }: {
+  options: { label: string; values: string[] }[];
+  filters: Selections;
+  search: (value: string) => void;
+  locations: boolean;
+  apply: (next: Selections, locations: boolean) => void;
+}) {
+  const { preferences } = useSimulation();
+  const t = (text: string) => translate(preferences.language, text);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [searching, setSearching] = useState(false);
+  const [draft, setDraft] = useState<Selections>({});
+  const [showLocations, setShowLocations] = useState(false);
+  const count = Object.keys(filters).filter(key => key !== 'Search' && filters[key]).length;
+  const groups = [...options, { label: 'Sort', values: ['', 'Newest', 'Title'] }];
+
+  function open() {
+    setDraft(filters);
+    setShowLocations(locations);
+    dialog.current?.showModal();
+    dialog.current?.querySelector('.project-options')?.scrollTo(0, 0);
+  }
+
+  return <div className="project-tools">
+    <button className="quiet-button" aria-label={t('Search projects')} aria-expanded={searching}
+      onClick={() => { if (searching) search(''); setSearching(!searching); }}>
+      {searching ? <X size={19}/> : <Search size={19}/>}
+    </button>
+    {searching && <input autoFocus type="search" aria-label={t('Search projects')} placeholder={t('Search projects')}
+      value={filters.Search || ''} onChange={event => search(event.target.value)}
+      onKeyDown={event => { if (event.key === 'Escape') { search(''); setSearching(false); } }}/>}
+    <button className="quiet-button" aria-haspopup="dialog" onClick={open}>
+      <SlidersHorizontal size={17}/>{t('Filters')}{count > 0 && <span>{count}</span>}
+    </button>
+    <dialog className="project-drawer" ref={dialog} aria-labelledby="project-filter-title"
+      onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
+      <div className="drawer-head">
+        <h2 id="project-filter-title">{t('Filters')}</h2>
+        <button className="icon-button" aria-label={t('Close')} onClick={() => dialog.current?.close()}><X/></button>
+      </div>
+      <div className="project-options">
+        {groups.filter(group => group.values.length).map(({ label, values }) =>
+          <fieldset key={label}>
+            <legend>{t(label)}</legend>
+            <div className="chip-row">
+              {values.map(value => {
+                const selected = (draft[label] || '') === value;
+                return <button key={value} className="chip" aria-pressed={selected}
+                  onClick={() => setDraft({ ...draft, [label]: selected ? '' : value })}>
+                  {t(value || 'Featured')}
+                </button>;
+              })}
+            </div>
+          </fieldset>)}
+        {!preferences.saver && <fieldset>
+          <legend>{t('View')}</legend>
+          <div className="chip-row">
+            <button className="chip" aria-pressed={!showLocations} onClick={() => setShowLocations(false)}>{t('List')}</button>
+            <button className="chip" aria-pressed={showLocations} onClick={() => setShowLocations(true)}>{t('Locations')}</button>
+          </div>
+        </fieldset>}
+      </div>
+      <div className="project-actions">
+        <button className="quiet-button" onClick={() => { setDraft({}); setShowLocations(false); }}>{t('Reset')}</button>
+        <button className="btn" onClick={() => {
+          apply({ ...draft, Search: filters.Search || '' }, showLocations);
+          dialog.current?.close();
+        }}>{t('Apply')}</button>
+      </div>
+    </dialog>
   </div>;
 }
 
