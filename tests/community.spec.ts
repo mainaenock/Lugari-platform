@@ -113,7 +113,10 @@ test('two residents share a discussion, like, reply and report from separate bro
 
 test('only staff publish read-only announcements to the selected ward', async ({ page, browser }) => {
   test.slow();
-  await page.goto('/announcements/');
+  await page.goto('/community/groups/');
+  await page.locator('.chat-tabs').getByRole('link', { name: 'Announcements' }).click();
+  await expect(page.locator('.chat-tabs [aria-current="page"]')).toHaveText('Announcements');
+  await expect(page.getByRole('log', { name: 'Announcements' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'New announcement' })).toHaveCount(0);
   await page.request.post('/api/community',{headers:{origin:new URL(page.url()).origin},data:{action:'owner-login',email:'mainaenock10@gmail.com',password:process.env.TEST_STAFF_CODE}});
   await page.reload();
@@ -125,7 +128,8 @@ test('only staff publish read-only announcements to the selected ward', async ({
   await expect(page.getByRole('heading', { name: 'Test meeting' })).toBeVisible();
   const guest = await browser.newPage();
   await guest.goto('/announcements/?ward=chekalini');
-  await expect(guest.getByText('Local test notice only')).toBeVisible();
+  await expect(guest.getByRole('log').getByText('Local test notice only')).toBeVisible();
+  await expect(guest.locator('.chat-input')).toHaveCount(0);
   await expect(guest.getByRole('button', { name: 'Reply' })).toHaveCount(0);
   await guest.getByLabel('Filter by ward').selectOption('lugari');
   await expect(guest.getByText('No announcements yet')).toBeVisible();
